@@ -201,6 +201,34 @@ describe("IndexNow", () => {
   });
 });
 
+describe("llms*.txt — Novedades del día (cambian a diario)", () => {
+  const carta = {
+    ...CARTA,
+    platos: [
+      ...CARTA.platos,
+      { nombre: "Rodaballo salvaje", categoria: "NOVEDADES DEL DÍA", precio_eur: 32 },
+      { nombre: "Croquetas de centollo", categoria: "NOVEDADES DEL DÍA", precio_eur: 14 },
+    ],
+  };
+  const rutas = [...RUTAS, "/carta/novedades-del-dia"];
+  const { resumen, completo } = componerLlms(opciones({ carta, rutas }));
+
+  it("se nombran con enlace y teléfono, pero sin platos ni precios que mañana quizá no estén", () => {
+    for (const texto of [resumen, completo]) {
+      expect(texto).toContain(`${SITIO}/carta/novedades-del-dia`);
+      expect(texto).not.toContain("Rodaballo salvaje");
+      expect(texto).not.toContain("Croquetas de centollo");
+      expect(texto).not.toContain("32,00");
+    }
+    expect(resumen).toMatch(/\[Novedades del día\]\([^)]+\): cambian a diario; .*\+34 966 10 78 87/);
+    expect(completo).toContain("### Novedades del día\n\nPlatos fuera de carta que cambian a diario.");
+  });
+
+  it("no cuentan en el total de platos de la carta", () => {
+    expect(resumen).toContain(`${CARTA.platos.length} platos con precio y alérgenos`);
+  });
+});
+
 describe("JSON-LD — entidad para buscadores y asistentes", () => {
   it("el restaurante lleva descripción, año de apertura y sus perfiles oficiales", () => {
     const schema = restaurantSchema({});
