@@ -54,21 +54,14 @@ export const DESCRIPCION_RESTAURANTE =
   "marisco gallego, pescado, carnes a la brasa, arroces melosos y carta de vinos.";
 
 /**
- * Horario de apertura.
+ * Horario de apertura: el que muestra la propia web (`i18n/languages/{es,en,fr}.ts`),
+ * idéntico en los tres idiomas. Confirmado por el dueño el 29/11/2026.
  *
- * ⚠️ En el repo conviven CUATRO fuentes que se contradicen:
- *   1. El JSON-LD anterior (`Index.tsx`): L-V 13:00-16:00 y S-D 13:00-16:30 —
- *      el único que decía que abre los LUNES.
- *   2. El horario visible de la web (`i18n/languages/{es,en,fr}.ts`), idéntico
- *      en los tres idiomas: lunes cerrado, Ma-J 09:30-23:00, V 09:00-23:30,
- *      S 10:30-23:30, D 11:00-16:00.
- *   3. `configuracion_turnos` en Supabase: comida 13:00-16:00 y cena 20:00-23:00
- *      — son los TURNOS DE RESERVA, no el horario de apertura del local.
- *   4. La ficha de Google (no accesible desde aquí).
- *
- * Se publica la fuente 2 porque es la única que el propio sitio muestra al
- * visitante: un JSON-LD que contradice la página que lo contiene es precisamente
- * lo que Google penaliza. PENDIENTE DE CONFIRMAR POR EL DUEÑO.
+ * Lunes cerrado. No confundir con `configuracion_turnos` de Supabase (comida
+ * 13:00-16:00 y cena 20:00-23:00): esos son los TURNOS DE RESERVA, no el
+ * horario del local. Si cambia, hay que cambiarlo aquí y en los tres idiomas a
+ * la vez: un JSON-LD que contradice la página que lo contiene es justo lo que
+ * Google penaliza.
  */
 export const HORARIOS = [
   { dias: ["Tuesday", "Wednesday", "Thursday"], abre: "09:30", cierra: "23:00" },

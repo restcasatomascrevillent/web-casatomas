@@ -133,6 +133,15 @@ function agruparVinos(vinos) {
   return grupos;
 }
 
+/**
+ * Categorías que el restaurante cambia a diario («NOVEDADES DEL DÍA»). El texto
+ * solo se regenera con cada publicación de la web, así que su lista de platos
+ * se quedaría vieja enseguida y un asistente podría recomendar un plato que ese
+ * día ya no hay: se nombran, pero sin platos ni precios, y se remite a la web o
+ * al teléfono. Decidido con el dueño el 29/11/2026.
+ */
+export const esCategoriaDiaria = (clave) => /^novedades\b/i.test(String(clave).trim());
+
 /** Rango de precios de una categoría: "de 6,50 € a 32,50 €". */
 function rango(filas) {
   const precios = filas.map((f) => f.precio_eur).filter(precioConocido);
@@ -222,13 +231,19 @@ export function componerLlms(p) {
 
   const lineasCarta = [];
   if (existe('/carta')) {
-    const partes = [`${platos.length} platos con precio y alérgenos`];
+    const fijos = platos.filter((f) => !esCategoriaDiaria(f.categoria ?? ''));
+    const partes = [`${fijos.length} platos con precio y alérgenos`];
     if (vinos.length) partes.push(`${vinos.length} vinos`);
     if (bebidas.length) partes.push(`${bebidas.length} bebidas`);
     lineasCarta.push(`- [Carta completa](${base}/carta): ${partes.join(', ')}`);
   }
+  const avisoDiario = `cambian a diario; consulta las de hoy en la web o llamando al ${telefonoLegible(negocio.telefono)}`;
   for (const [clave, filas] of gruposPlatos) {
     const ruta = `/carta/${slugificar(clave)}`;
+    if (esCategoriaDiaria(clave)) {
+      lineasCarta.push(existe(ruta) ? `- [${etiqueta(clave)}](${base}${ruta}): ${avisoDiario}` : `- ${etiqueta(clave)}: ${avisoDiario}`);
+      continue;
+    }
     const texto = `${etiqueta(clave)}: ${filas.length} platos${rango(filas) ? `, ${rango(filas)}` : ''}`;
     lineasCarta.push(existe(ruta) ? `- [${etiqueta(clave)}](${base}${ruta}): ${texto.slice(texto.indexOf(':') + 2)}` : `- ${texto}`);
   }
@@ -277,6 +292,12 @@ export function componerLlms(p) {
 
   const detalle = [];
   for (const [clave, filas] of gruposPlatos) {
+    if (esCategoriaDiaria(clave)) {
+      const ruta = `/carta/${slugificar(clave)}`;
+      const donde = existe(ruta) ? `${base}${ruta}` : `${base}/carta`;
+      detalle.push(`### ${etiqueta(clave)}`, '', `Platos fuera de carta que cambian a diario. Las de hoy, en ${donde} o llamando al ${telefonoLegible(negocio.telefono)}.`, '');
+      continue;
+    }
     detalle.push(`### ${etiqueta(clave)}`, '', ...filas.map(lineaProducto), '');
   }
   if (vinos.length) {
