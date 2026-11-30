@@ -132,6 +132,17 @@ for (const ancho of [390, 1280]) {
       });
     }
 
+    // El HTML del build nunca lleva `?dietas=`, pero Vercel lo sirve igual con él (un enlace
+    // compartido, una recarga con el filtro puesto). CAS-36/38/39: #425, #418 y #422.
+    test("/carta/entrantes?dietas=celiaquia: se hidrata sin errores y luego aplica el filtro", async ({ page }) => {
+      const errores = await abrir(page, "/carta/entrantes?dietas=celiaquia");
+      // Los platos de prueba no tienen alérgenos registrados: con el filtro aplicado no queda ninguno.
+      await expect(page.getByText("No hay platos con información suficiente para estos filtros")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(500);
+      expect(errores).toEqual([]);
+    });
+
     test("/carta/vinos sin consentimiento: se hidrata sin errores y sigue el aviso, sin mapa", async ({ page }) => {
       const errores = await abrir(page, "/carta/vinos");
       await expect(page.getByRole("button", { name: es.cookie.mapsEnableCta })).toBeVisible();
