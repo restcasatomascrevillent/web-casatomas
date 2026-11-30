@@ -1,14 +1,32 @@
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cartaSSG } from '@/lib/carta-ssg';
 import { filtrarPlatos, leerFiltros } from '@/lib/filtros-carta';
 import type { ClaveFiltroDietetico } from '@/lib/alergenos';
 
-/** URL como fuente de verdad: enlaces, recarga, atrás y pestañas nuevas. */
+const sinSuscripcion = () => () => {};
+
+/**
+ * `false` en el prerenderizado y mientras se hidrata; `true` justo después y en
+ * cualquier montaje posterior (navegar dentro de la web).
+ */
+const useMontadoEnCliente = () =>
+  useSyncExternalStore(sinSuscripcion, () => true, () => false);
+
+/**
+ * URL como fuente de verdad: enlaces, recarga, atrás y pestañas nuevas.
+ *
+ * Al hidratar se pinta SIN filtros, como el HTML prerenderizado (que nunca lleva
+ * `?dietas=`), y los de la URL se aplican en el render siguiente. Si no, entrar
+ * con un enlace `/carta/entrantes-calientes?dietas=celiaquia` daba los errores de
+ * hidratación #425/#418/#422 y React repintaba la página entera (CAS-36/38/39).
+ */
 export function useFiltrosCarta() {
   const location = useLocation();
   const navigate = useNavigate();
-  const filtros = useMemo(() => leerFiltros(location.search), [location.search]);
+  const montadoEnCliente = useMontadoEnCliente();
+  const search = montadoEnCliente ? location.search : '';
+  const filtros = useMemo(() => leerFiltros(search), [search]);
   const totales = useMemo(() => {
     const counts = new Map<string, number>();
     for (const plato of filtrarPlatos(cartaSSG.platos, filtros)) {

@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.16.1] - 2026-11-30
+
+Objetivo: Revisión diaria de Linear 30/11
+
+### Cambiado
+- Carta: entrar con un enlace con filtros (?dietas=) ya no da errores de hidratación (CAS-36, CAS-38, CAS-39) ([#113](https://github.com/restcasatomascrevillent/web-casatomas/pull/113))
+
 ## [1.16.0] - 2026-11-29
 
 Objetivo: Traducción de «Persona» (Person / Personne) en la carta
