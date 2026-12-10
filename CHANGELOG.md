@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.17.0] - 2026-12-10
+
+Objetivo: Fotos de los platos con el fondo nuevo Azul Casa Tomás (preview C) y Ajo y tomate sin foto
+
+### Añadido
+- Carta: fotos de los platos con el fondo nuevo «Azul Casa Tomás» ([ef34d28](https://github.com/restcasatomascrevillent/web-casatomas/commit/ef34d28570d96fa8be58549cc109e2c9ed5cec56))
+
 ## [1.16.0] - 2026-11-29
 
 Objetivo: Traducción de «Persona» (Person / Personne) en la carta
