@@ -4,6 +4,7 @@ import { useTranslations } from "@/i18n/LanguageProvider";
 import { adornoPara } from "@/lib/navidad";
 import { SVG_ARBOL, SVG_GORRO, SVG_MUERDAGO } from "./adornos";
 import GalletaJengibre from "./GalletaJengibre";
+import LucesLogo from "./LucesLogo";
 import "./navidad.css";
 
 const CLAVE_NIEVE = "casa-tomas:nieve";
@@ -62,7 +63,13 @@ const repartirAdornos = () => {
     const estilo = getComputedStyle(el);
     if (estilo.position !== "static" && estilo.position !== "relative") continue;
     if (getComputedStyle(el, "::after").content !== "none") continue;
-    el.dataset.adorno = adornoPara(indice++);
+    // El gorro sobresale por la izquierda y el muérdago por la derecha: pegado
+    // a un borde de la pantalla, el arbolito (que queda dentro) en su lugar,
+    // para no crear scroll horizontal en móviles estrechos.
+    let adorno = adornoPara(indice++);
+    if (adorno === "gorro" && caja.left < 24) adorno = "arbol";
+    if (adorno === "muerdago" && caja.right > window.innerWidth - 24) adorno = "arbol";
+    el.dataset.adorno = adorno;
   }
 };
 
@@ -204,10 +211,11 @@ const Nieve = () => {
  *   pequeño abajo a la izquierda para pararla (se recuerda).
  * - Pegatinas de gorro de Papá Noel, muérdago y arbolito en las esquinas de
  *   los botones grandes (como mucho `MAX_ADORNOS` por página).
+ * - Una guirnalda de luces colgada del logo del hero (`LucesLogo`).
  * - Una galleta de jengibre que se asoma desde abajo de vez en cuando.
  *
  * Con «reducir movimiento» del sistema no hay nieve ni galleta: solo los
- * adornos, quietos. Todo es decorativo (`aria-hidden`) y no toca el HTML del
+ * adornos y las luces, quietos. Todo es decorativo (`aria-hidden`) y no toca el HTML del
  * SSG, así que no afecta al SEO.
  */
 const ModoNavidad = () => {
@@ -252,10 +260,20 @@ const ModoNavidad = () => {
     });
   };
 
-  if (reducido) return null;
+  // Con la nieve parada, las luces del logo dejan de parpadear (navidad.css).
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (nieve) raiz.removeAttribute("data-navidad-quieta");
+    else raiz.setAttribute("data-navidad-quieta", "");
+    return () => raiz.removeAttribute("data-navidad-quieta");
+  }, [nieve]);
+
+  // «Reducir movimiento»: solo lo quieto (adornos y luces sin parpadeo).
+  if (reducido) return <LucesLogo />;
 
   return (
     <>
+      <LucesLogo />
       {nieve && <Nieve />}
       {nieve && <GalletaJengibre saludo={textos.saludo} />}
       <button

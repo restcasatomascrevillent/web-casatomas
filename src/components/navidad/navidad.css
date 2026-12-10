@@ -171,3 +171,30 @@ html.navidad [data-adorno="arbol"]::after {
   .navidad-nieve, .navidad-interruptor, .navidad-galleta { display: none !important; }
   html.navidad [data-adorno]::after { display: none; }
 }
+
+/* ---- Luces colgadas del logo del hero (LucesLogo.tsx) ---- */
+.navidad-con-luces {
+  position: relative;
+}
+.navidad-luces {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navidad-luz {
+    animation: navidad-parpadeo 2.4s ease-in-out infinite;
+  }
+  /* Con la nieve parada, también se quedan quietas. */
+  html[data-navidad-quieta] .navidad-luz {
+    animation: none;
+  }
+}
+@keyframes navidad-parpadeo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media print {
+  .navidad-luces { display: none !important; }
+}
