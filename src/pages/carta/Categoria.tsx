@@ -32,8 +32,6 @@ import { useToast } from "@/hooks/use-toast";
 import { alternatesDePagina, construirRutaIdioma } from "@/i18n/routing";
 import type { Language } from "@/i18n/types";
 import { useMostrarCartaBebidas } from "@/hooks/useMostrarCartaBebidas";
-import { conFondoDePrueba, useFondoPrueba } from "@/lib/fondo-prueba";
-import SelectorFondoPrueba from "@/components/carta/SelectorFondoPrueba";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -167,8 +165,6 @@ const CartaCategoria = () => {
   const mostrarFotos = useMostrarFotosPlatos();
   const platoResaltado = usePlatoResaltado();
   const montadoSobreEl404 = useMontadoSobreEl404();
-  // Solo demo: `?fondo=a|b|c` cambia las fotos de los platos (ver `fondo-prueba.ts`).
-  const fondoPrueba = useFondoPrueba();
 
   if (!categoria && montadoSobreEl404) return <NotFound />;
   if (!categoria) {
@@ -194,12 +190,7 @@ const CartaCategoria = () => {
     );
   }
 
-  const platos = conFondoDePrueba(
-    platosDeCategoria(categoria.clave),
-    fondoPrueba.variante,
-    fondoPrueba.ids,
-    typeof window === "undefined" ? "" : window.location.origin,
-  );
+  const platos = platosDeCategoria(categoria.clave);
   const etiqueta = etiquetaCategoriaIdioma(categoria.clave, language);
   const rutaEs = rutaCategoria(categoria.slug); // sin prefijo: la pide `breadcrumbSchema`
   const url = `${SITE_URL}${rutaCategoria(categoria.slug, language)}`;
@@ -288,9 +279,6 @@ const CartaCategoria = () => {
             (`seoPropio.h2`) y el texto descriptivo van al pie, dentro del
             desplegable cerrado `MasSobreSeccion` (09/11/2026, el dueño no
             quiere subtítulos visibles: «es una app de restaurante»). */}
-        {fondoPrueba.variante && (
-          <SelectorFondoPrueba variante={fondoPrueba.variante} onCambiar={fondoPrueba.cambiar} />
-        )}
         <MenuDietario compacto />
         {platosTraducidos.length > 0 ? (
           <>
