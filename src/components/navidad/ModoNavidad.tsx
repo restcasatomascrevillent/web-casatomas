@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 import { useTranslations } from "@/i18n/LanguageProvider";
-import { adornoPara } from "@/lib/navidad";
-import { SVG_ARBOL, SVG_GORRO, SVG_MUERDAGO } from "./adornos";
+import { fondoClaro } from "@/lib/navidad";
+import { SVG_BOLA_DORADA, SVG_BOLA_PIZARRA } from "./adornos";
 import GalletaJengibre from "./GalletaJengibre";
 import LucesLogo from "./LucesLogo";
 import "./navidad.css";
@@ -38,7 +38,7 @@ const leerNieve = (): boolean => {
 };
 
 /**
- * Reparte gorros, muérdago y arbolitos entre los botones grandes visibles
+ * Cuelga una bola de Navidad de los botones grandes visibles
  * (`data-boton`, ver `ui/button.tsx`). Solo pone un atributo `data-adorno`;
  * el dibujo lo pone `navidad.css` con un `::after`, así que el botón no
  * cambia de tamaño, de texto ni de comportamiento. Se salta los botones
@@ -63,13 +63,17 @@ const repartirAdornos = () => {
     const estilo = getComputedStyle(el);
     if (estilo.position !== "static" && estilo.position !== "relative") continue;
     if (getComputedStyle(el, "::after").content !== "none") continue;
-    // El gorro sobresale por la izquierda y el muérdago por la derecha: pegado
-    // a un borde de la pantalla, el arbolito (que queda dentro) en su lugar,
-    // para no crear scroll horizontal en móviles estrechos.
-    let adorno = adornoPara(indice++);
-    if (adorno === "gorro" && caja.left < 24) adorno = "arbol";
-    if (adorno === "muerdago" && caja.right > window.innerWidth - 24) adorno = "arbol";
-    el.dataset.adorno = adorno;
+    // La bola cuelga ~36 px por debajo: si justo debajo hay otro botón (los
+    // del hero apilados en móvil), se la queda ese y este va sin bola.
+    const xBola = caja.right - 40;
+    const tapa = candidatos.some((otro) => {
+      if (otro === el) return false;
+      const o = otro.getBoundingClientRect();
+      return o.top >= caja.bottom - 1 && o.top < caja.bottom + 38 && o.left < xBola + 14 && o.right > xBola - 14;
+    });
+    if (tapa) continue;
+    el.dataset.adorno = fondoClaro(estilo.backgroundColor) ? "dorada" : "pizarra";
+    indice++;
   }
 };
 
@@ -209,8 +213,8 @@ const Nieve = () => {
  *
  * - Nieve suave y escasa por encima del contenido, sin bloquear clics, con un botón
  *   pequeño abajo a la izquierda para pararla (se recuerda).
- * - Pegatinas de gorro de Papá Noel, muérdago y arbolito en las esquinas de
- *   los botones grandes (como mucho `MAX_ADORNOS` por página).
+ * - Una bola de Navidad (dorada o de pizarra, los colores de la web) colgando
+ *   de los botones grandes (como mucho `MAX_ADORNOS` por página).
  * - Una guirnalda de luces colgada del logo del hero (`LucesLogo`).
  * - Una galleta de jengibre que se asoma desde abajo de vez en cuando.
  *
@@ -228,9 +232,8 @@ const ModoNavidad = () => {
   useEffect(() => {
     const raiz = document.documentElement;
     raiz.classList.add("navidad");
-    raiz.style.setProperty("--adorno-gorro", SVG_GORRO);
-    raiz.style.setProperty("--adorno-muerdago", SVG_MUERDAGO);
-    raiz.style.setProperty("--adorno-arbol", SVG_ARBOL);
+    raiz.style.setProperty("--bola-dorada", SVG_BOLA_DORADA);
+    raiz.style.setProperty("--bola-pizarra", SVG_BOLA_PIZARRA);
     repartirAdornos();
     let espera = 0;
     const programar = () => {

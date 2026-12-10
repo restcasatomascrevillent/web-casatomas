@@ -35,9 +35,15 @@ export const leerParamNavidad = (search: string): boolean | null => {
   return null;
 };
 
-/** Adornos que se reparten entre los botones, en este orden. */
-export const ADORNOS = ["gorro", "muerdago", "arbol"] as const;
-export type Adorno = (typeof ADORNOS)[number];
-
-/** Adorno del botón número `indice` (0, 1, 2…), en ciclo. */
-export const adornoPara = (indice: number): Adorno => ADORNOS[indice % ADORNOS.length];
+/**
+ * ¿El fondo del botón es claro (o transparente)? Ahí va la bola dorada; en los
+ * botones dorados u oscuros, la de pizarra, para que contraste. Recibe el
+ * `background-color` calculado (`rgb(…)` / `rgba(…)`).
+ */
+export const fondoClaro = (color: string): boolean => {
+  const n = color.match(/[\d.]+/g)?.map(Number);
+  if (!n || n.length < 3) return true;
+  if (n.length >= 4 && n[3] < 0.5) return true;
+  const [r, g, b] = n;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6;
+};
