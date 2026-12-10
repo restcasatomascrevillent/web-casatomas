@@ -97,7 +97,9 @@ const ALERGENOS_PREFIJO: Record<Language, string> = {
  * JSON-LD de una página en inglés/francés listaba los alérgenos en español.
  */
 function menuItem(item: ItemTraducido<Partial<PlatoSSG>>, lang: Language, categoria: string, supabaseUrl?: string) {
-  const imagen = resolverImagen(item.imagen_url, supabaseUrl);
+  const resuelta = resolverImagen(item.imagen_url, supabaseUrl);
+  // Las fotos del fondo nuevo son rutas de la propia web: el JSON-LD pide URL absoluta.
+  const imagen = resuelta?.startsWith("/") ? `${SITE_URL}${resuelta}` : resuelta;
   // Por el vocabulario común: el panel guarda `frutos_cascara` y en el JSON-LD
   // tiene que leerse "Frutos de cáscara", igual que en la tarjeta. El `Set`
   // hace falta porque varias formas de la BD ("lacteos", "leche", "lactosa")

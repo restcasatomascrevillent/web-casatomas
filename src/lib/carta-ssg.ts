@@ -17,8 +17,10 @@ import type { PlatoSSG } from "./carta-ssg-types";
 import { resolveTranslatedItem, type ItemTraducido } from "./carta-i18n";
 import { normalizeAlergenos } from "./alergenos";
 import type { Language } from "@/i18n/types";
+import { conFotosFondoNuevo, RUTA_FOTOS_FONDO_NUEVO } from "./fotos-carta-fondo";
 
-export const cartaSSG = carta;
+/** Con las fotos del fondo nuevo (ver `fotos-carta-fondo.ts`). */
+export const cartaSSG: typeof carta = { ...carta, platos: conFotosFondoNuevo(carta.platos) };
 
 /**
  * Interruptor «Fotos de platos en Casa Tomás» del panel, tal y como estaba al
@@ -157,6 +159,8 @@ export function resolverImagen(
   const trimmed = valor.trim();
   if (!trimmed) return null;
   if (/^(https?:|data:|blob:)/.test(trimmed)) return trimmed;
+  // Fotos del fondo nuevo: las sirve la propia web (`public/fotos-carta/`).
+  if (trimmed.startsWith(RUTA_FOTOS_FONDO_NUEVO)) return trimmed;
   const base = supabaseUrl?.replace(/\/+$/, "");
   if (!base) return null;
   if (trimmed.startsWith("/")) return `${base}${trimmed}`;
