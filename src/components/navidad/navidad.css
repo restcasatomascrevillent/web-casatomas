@@ -19,33 +19,38 @@ html.navidad [data-adorno]::after {
   content: "";
   position: absolute;
   z-index: 1;
-  width: 24px;
-  height: 24px;
+  width: 38px;
+  height: 38px;
   background: center / contain no-repeat;
   pointer-events: none;
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+  transform-origin: 50% 85%;
+  /* Sombra de pegatina: corta y suave, como si estuviera pegada encima. */
+  filter: drop-shadow(0 1.5px 1.5px rgba(40, 30, 20, 0.22)) drop-shadow(0 4px 6px rgba(40, 30, 20, 0.12));
 }
+/* El gorro se «pone» en la esquina de arriba a la izquierda. */
 html.navidad [data-adorno="gorro"]::after {
   background-image: var(--adorno-gorro);
-  width: 28px;
-  height: 28px;
-  top: -15px;
-  left: -8px;
-  transform: rotate(-18deg);
+  width: 42px;
+  height: 42px;
+  top: -23px;
+  left: -15px;
+  rotate: -24deg;
 }
+/* El muérdago, colgado de la esquina de arriba a la derecha. */
 html.navidad [data-adorno="muerdago"]::after {
   background-image: var(--adorno-muerdago);
-  top: -12px;
-  right: -6px;
-  transform: rotate(14deg);
+  top: -19px;
+  right: -13px;
+  rotate: 18deg;
 }
+/* El arbolito, de pie sobre el borde de arriba, cerca de la derecha. */
 html.navidad [data-adorno="arbol"]::after {
   background-image: var(--adorno-arbol);
-  width: 22px;
-  height: 22px;
-  top: -18px;
-  right: 18px;
+  width: 34px;
+  height: 34px;
+  top: -27px;
+  right: 16px;
+  rotate: 6deg;
 }
 @media (prefers-reduced-motion: no-preference) {
   html.navidad [data-adorno]:hover::after,
@@ -54,9 +59,9 @@ html.navidad [data-adorno="arbol"]::after {
   }
 }
 @keyframes navidad-menea {
-  0%, 100% { rotate: 0deg; }
-  30% { rotate: -10deg; }
-  65% { rotate: 8deg; }
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-10deg) scale(1.08); }
+  65% { transform: rotate(8deg) scale(1.04); }
 }
 
 /* ---- Interruptor de la nieve ---- */

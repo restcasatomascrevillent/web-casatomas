@@ -44,16 +44,20 @@ const leerNieve = (): boolean => {
  * pequeños (iconos), los de diálogos y los que ya usan su `::after`, y los
  * `fixed`/`absolute` (el adorno necesita `position: relative`).
  */
+/** Como mucho estos adornos por página: que sean un detalle, no una plaga. */
+const MAX_ADORNOS = 8;
+
 const repartirAdornos = () => {
   const candidatos = Array.from(document.querySelectorAll<HTMLElement>("[data-boton]"));
   let indice = 0;
   for (const el of candidatos) {
+    if (indice >= MAX_ADORNOS) break;
     if (el.dataset.adorno) {
       indice++;
       continue;
     }
     const caja = el.getBoundingClientRect();
-    if (caja.width < 96 || caja.height < 34) continue;
+    if (caja.width < 110 || caja.height < 38) continue;
     if (el.closest("[role='dialog'], [role='alertdialog'], [data-radix-popper-content-wrapper]")) continue;
     const estilo = getComputedStyle(el);
     if (estilo.position !== "static" && estilo.position !== "relative") continue;
@@ -66,9 +70,47 @@ const quitarAdornos = () => {
   document.querySelectorAll<HTMLElement>("[data-adorno]").forEach((el) => delete el.dataset.adorno);
 };
 
-type Copo = { x: number; y: number; r: number; v: number; fase: number; giro: number; cristal: boolean };
+type Copo = {
+  x: number;
+  y: number;
+  /** Radio del halo en px: los grandes están «más cerca» y caen más rápido. */
+  r: number;
+  v: number;
+  fase: number;
+  vaiven: number;
+  brillo: number;
+  alfa: number;
+};
 
-/** Nieve en un `<canvas>` a pantalla completa que no recibe clics. */
+/**
+ * Copo «de cuento»: una bola blanca difusa con halo, pintada una sola vez en
+ * un canvas pequeño y luego copiada con `drawImage` (mucho más barato que
+ * dibujar degradados en cada fotograma). Un borde azulado muy tenue hace que
+ * se vea también sobre el fondo crema de la web.
+ */
+const crearSprite = (): HTMLCanvasElement => {
+  const t = 64;
+  const c = document.createElement("canvas");
+  c.width = c.height = t;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const d = g.createRadialGradient(t / 2, t / 2, 0, t / 2, t / 2, t / 2);
+  d.addColorStop(0, "rgba(255,255,255,1)");
+  d.addColorStop(0.32, "rgba(255,255,255,0.95)");
+  d.addColorStop(0.48, "rgba(232,240,251,0.75)");
+  d.addColorStop(0.62, "rgba(160,188,222,0.34)");
+  d.addColorStop(0.82, "rgba(160,188,222,0.1)");
+  d.addColorStop(1, "rgba(160,188,222,0)");
+  g.fillStyle = d;
+  g.fillRect(0, 0, t, t);
+  return c;
+};
+
+/**
+ * Nieve suave en un `<canvas>` a pantalla completa que no recibe clics:
+ * pocos copos, lentos, difuminados y a distintas profundidades, con un
+ * vaivén tranquilo y un leve parpadeo, como en las películas de dibujos.
+ */
 const Nieve = () => {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -77,6 +119,7 @@ const Nieve = () => {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    const sprite = crearSprite();
     let ancho = 0;
     let alto = 0;
     let copos: Copo[] = [];
@@ -84,15 +127,18 @@ const Nieve = () => {
     let ultimo = performance.now();
 
     const nuevoCopo = (yAleatoria: boolean): Copo => {
-      const cristal = Math.random() < 0.18;
+      // Profundidad 0 (lejos) … 1 (cerca): más grande, más rápido, más visible.
+      const p = Math.random() ** 1.6;
+      const r = 4 + p * 8;
       return {
         x: Math.random() * ancho,
-        y: yAleatoria ? Math.random() * alto : -10,
-        r: cristal ? 3.5 + Math.random() * 2.5 : 1.2 + Math.random() * 2.2,
-        v: 18 + Math.random() * 38, // px por segundo
+        y: yAleatoria ? Math.random() * alto : -r * 2,
+        r,
+        v: 10 + p * 22, // px por segundo: muy lento
         fase: Math.random() * Math.PI * 2,
-        giro: Math.random() * Math.PI,
-        cristal,
+        vaiven: 8 + Math.random() * 16,
+        brillo: Math.random() * Math.PI * 2,
+        alfa: 0.6 + p * 0.4,
       };
     };
 
@@ -103,7 +149,8 @@ const Nieve = () => {
       canvas.width = Math.round(ancho * dpr);
       canvas.height = Math.round(alto * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const objetivo = Math.max(22, Math.min(65, Math.round(ancho / 24)));
+      // Pocos copos: unos 12 en móvil, hasta 30 en pantallas grandes.
+      const objetivo = Math.max(12, Math.min(30, Math.round(ancho / 50)));
       while (copos.length < objetivo) copos.push(nuevoCopo(true));
       copos = copos.slice(0, objetivo);
     };
@@ -114,41 +161,17 @@ const Nieve = () => {
       ctx.clearRect(0, 0, ancho, alto);
       for (const c of copos) {
         c.y += c.v * dt;
-        c.fase += dt * 0.9;
-        c.x += Math.sin(c.fase) * 12 * dt;
-        c.giro += dt * 0.4;
-        if (c.y > alto + 10) Object.assign(c, nuevoCopo(false));
-        if (c.cristal) {
-          ctx.save();
-          ctx.translate(c.x, c.y);
-          ctx.rotate(c.giro);
-          ctx.lineCap = "round";
-          for (const [color, grosor] of [
-            ["rgba(120,150,180,0.35)", 2.6],
-            ["rgba(255,255,255,0.95)", 1.2],
-          ] as const) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = grosor;
-            ctx.beginPath();
-            for (let i = 0; i < 3; i++) {
-              const a = (i * Math.PI) / 3;
-              ctx.moveTo(-Math.cos(a) * c.r, -Math.sin(a) * c.r);
-              ctx.lineTo(Math.cos(a) * c.r, Math.sin(a) * c.r);
-            }
-            ctx.stroke();
-          }
-          ctx.restore();
-        } else {
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, c.r + 0.8, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(120,150,180,0.22)";
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255,255,255,0.95)";
-          ctx.fill();
-        }
+        c.fase += dt * 0.6;
+        c.brillo += dt * 1.3;
+        c.x += Math.cos(c.fase) * c.vaiven * dt;
+        if (c.y > alto + c.r * 2) Object.assign(c, nuevoCopo(false));
+        if (c.x < -20) c.x = ancho + 10;
+        else if (c.x > ancho + 20) c.x = -10;
+        ctx.globalAlpha = c.alfa * (0.82 + 0.18 * Math.sin(c.brillo));
+        const lado = c.r * 2;
+        ctx.drawImage(sprite, c.x - c.r, c.y - c.r, lado, lado);
       }
+      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(dibujar);
     };
 
@@ -177,9 +200,10 @@ const Nieve = () => {
 /**
  * Modo Navidad (se carga perezoso desde `PuertaNavidad`, solo en temporada):
  *
- * - Nieve suave por encima del contenido, sin bloquear clics, con un botón
+ * - Nieve suave y escasa por encima del contenido, sin bloquear clics, con un botón
  *   pequeño abajo a la izquierda para pararla (se recuerda).
- * - Gorros de Papá Noel, muérdago y arbolitos en las esquinas de los botones.
+ * - Pegatinas de gorro de Papá Noel, muérdago y arbolito en las esquinas de
+ *   los botones grandes (como mucho `MAX_ADORNOS` por página).
  * - Una galleta de jengibre que se asoma desde abajo de vez en cuando.
  *
  * Con «reducir movimiento» del sistema no hay nieve ni galleta: solo los
