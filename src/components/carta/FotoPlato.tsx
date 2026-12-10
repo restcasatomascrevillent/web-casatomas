@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Pause, Play } from "lucide-react";
 import { modoFotoPlato } from "@/lib/foto-plato";
+import { esFotoFondoNuevo } from "@/lib/fotos-carta-fondo";
 
 interface FotoPlatoProps {
   /** URL ya optimizada para el `<img>` (y póster del vídeo). */
@@ -254,7 +255,8 @@ const FotoPlato = ({
         data-modo-foto={sticker ? "sticker" : "foto"}
         onError={onError}
       />
-      {sticker && <span aria-hidden="true" className="foto-sticker-brillo" />}
+      {/* Las fotos del fondo nuevo van sin la franja de brillo (como en la preview C). */}
+      {sticker && !esFotoFondoNuevo(imagenOriginal) && <span aria-hidden="true" className="foto-sticker-brillo" />}
     </>
   );
 };
