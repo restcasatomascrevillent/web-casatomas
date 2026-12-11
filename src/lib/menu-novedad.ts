@@ -31,6 +31,9 @@
  *    y vale el título del i18n en los tres idiomas. Cada texto se recorta;
  *    vacío o no-texto no cuenta; claves desconocidas se ignoran.
  *
+ *  - Botón «Ver cartel» (11/12/2026): `ver_foto` abre en grande la foto de
+ *    `novedades.foto_boton_url` (URL https). Sin una URL válida no sale.
+ *
  * Todo es tolerante: la web en producción puede leer filas de antes de la
  * migración (sin estas columnas) o un valor raro. Lo que no se entiende se
  * ignora y, si no queda nada pintable, el botón no sale.
@@ -45,7 +48,7 @@ import {
   type SeccionMenu,
 } from "@/lib/menu-dia";
 
-export const BOTONES_NOVEDAD = ["llamar", "ver_menu", "ver_plato"] as const;
+export const BOTONES_NOVEDAD = ["llamar", "ver_menu", "ver_plato", "ver_foto"] as const;
 
 export type BotonNovedad = (typeof BOTONES_NOVEDAD)[number];
 
@@ -67,6 +70,16 @@ export function parsearBotonesNovedad(valor: unknown): BotonNovedad[] {
     if (botones.length === MAX_BOTONES_NOVEDAD) break;
   }
   return botones;
+}
+
+/**
+ * `novedades.foto_boton_url` → URL de la foto de «Ver cartel», o null si falta
+ * o no es https (mismo criterio que el CHECK de la BBDD).
+ */
+export function parsearFotoBoton(valor: unknown): string | null {
+  if (typeof valor !== "string") return null;
+  const url = valor.trim();
+  return url.startsWith("https://") && url.length <= 1000 ? url : null;
 }
 
 /**

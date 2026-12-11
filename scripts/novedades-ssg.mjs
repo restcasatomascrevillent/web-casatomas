@@ -42,6 +42,8 @@ const CAMPOS_SALIDA = new Set([
   // Botones del pie de la tarjeta (`@/lib/menu-novedad`). Un `botones: []`
   // se compacta fuera y se lee igual: «sin botones».
   'botones', 'menu', 'plato_id',
+  // Foto del botón «Ver cartel» (`ver_foto`).
+  'foto_boton_url',
 ]);
 
 const vacio = (v) =>
