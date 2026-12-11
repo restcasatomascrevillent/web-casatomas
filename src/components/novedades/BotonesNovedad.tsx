@@ -1,14 +1,15 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Eye, Phone } from "lucide-react";
+import { BookOpen, Eye, Image as ImageIcon, Phone } from "lucide-react";
 
+import FotoNovedadDialog from "@/components/novedades/FotoNovedadDialog";
 import MenuNovedadDialog from "@/components/novedades/MenuNovedadDialog";
 import { PHONE_HREF, PHONE_NACIONAL } from "@/components/TelLink";
 import { Button } from "@/components/ui/button";
 import { CardFooter } from "@/components/ui/card";
 import { useTranslations } from "@/i18n/LanguageProvider";
 import { rutaPlato } from "@/lib/carta-rutas";
-import { parsearBotonesNovedad, parsearMenuNovedad, type BotonNovedad } from "@/lib/menu-novedad";
+import { parsearBotonesNovedad, parsearFotoBoton, parsearMenuNovedad, type BotonNovedad } from "@/lib/menu-novedad";
 import { cn } from "@/lib/utils";
 
 interface BotonesNovedadProps {
@@ -19,6 +20,8 @@ interface BotonesNovedadProps {
   botones: unknown;
   menu: unknown;
   platoId: unknown;
+  /** `foto_boton_url` cruda: la foto de «Ver cartel». */
+  fotoBoton?: unknown;
 }
 
 /**
@@ -40,10 +43,11 @@ const CLASE_SECUNDARIO = "border-accent/60";
  *    alguna bebida (`parsearMenuNovedad` da `null`: es el `menuPintable` del
  *    panel, regla L3 del contrato v2);
  *  - «Échale un vistazo» si el plato no está en la carta del build (borrado,
- *    retirado o nuevo desde el último despliegue): ni enlace roto ni 404.
+ *    retirado o nuevo desde el último despliegue): ni enlace roto ni 404;
+ *  - «Ver cartel» sin una foto https.
  * Sin botones que pintar no hay pie, y la tarjeta queda como siempre.
  */
-const BotonesNovedad = ({ idNovedad, titulo, botones, menu, platoId }: BotonesNovedadProps) => {
+const BotonesNovedad = ({ idNovedad, titulo, botones, menu, platoId, fotoBoton }: BotonesNovedadProps) => {
   const { t, language } = useTranslations();
   const textos = t.novedades.botones;
 
@@ -52,10 +56,14 @@ const BotonesNovedad = ({ idNovedad, titulo, botones, menu, platoId }: BotonesNo
     [menu, language, idNovedad],
   );
   const enlacePlato = rutaPlato(platoId, language);
+  const foto = parsearFotoBoton(fotoBoton);
 
-  const visibles = parsearBotonesNovedad(botones).filter(
-    (tipo) => tipo === "llamar" || (tipo === "ver_menu" ? menuNovedad !== null : enlacePlato !== null),
-  );
+  const visibles = parsearBotonesNovedad(botones).filter((tipo) => {
+    if (tipo === "llamar") return true;
+    if (tipo === "ver_menu") return menuNovedad !== null;
+    if (tipo === "ver_foto") return foto !== null;
+    return enlacePlato !== null;
+  });
   if (visibles.length === 0) return null;
 
   const pintar = (tipo: BotonNovedad, indice: number) => {
@@ -90,6 +98,20 @@ const BotonesNovedad = ({ idNovedad, titulo, botones, menu, platoId }: BotonesNo
             </span>
           </Button>
         </MenuNovedadDialog>
+      );
+    }
+
+    if (tipo === "ver_foto" && foto) {
+      return (
+        <FotoNovedadDialog key={tipo} titulo={titulo} src={foto}>
+          <Button type="button" {...props}>
+            <ImageIcon aria-hidden="true" />
+            <span>
+              {textos.verFoto}
+              <span className="sr-only">{` — ${titulo}`}</span>
+            </span>
+          </Button>
+        </FotoNovedadDialog>
       );
     }
 

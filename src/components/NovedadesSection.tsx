@@ -58,6 +58,8 @@ interface Novedad {
   botones?: unknown;
   menu?: unknown;
   plato_id?: string | null;
+  /** Foto del botón «Ver cartel» (`ver_foto`). */
+  foto_boton_url?: string | null;
 }
 
 /**
@@ -244,6 +246,7 @@ const NovedadesSection = () => {
             botones={novedad.botones}
             menu={novedad.menu}
             platoId={novedad.plato_id}
+            fotoBoton={novedad.foto_boton_url}
           />
         </Card>
       </motion.div>

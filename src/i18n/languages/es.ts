@@ -182,6 +182,11 @@ export const translations = {
         llamar: "Llamar",
         verMenu: "Ver menú",
         verPlato: "Échale un vistazo",
+        /** Abre en grande la foto de la novedad (un cartel, un menú especial…). */
+        verFoto: "Ver cartel",
+        /** Visor de la foto: acercar para leer la letra pequeña y volver a verla entera. */
+        ampliar: "Ampliar",
+        verEntera: "Ver entera",
         cerrar: "Cerrar",
         bebidas: "Bebidas",
         /** Antes del nombre de la bebida que acompaña a un plato del menú. */
