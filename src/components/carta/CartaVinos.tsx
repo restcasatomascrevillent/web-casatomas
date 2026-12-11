@@ -37,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getEdadVinosConfirmada, getUserPedido, setEdadVinosConfirmada, setUserPedido } from "@/utils/sessionManager";
 import { openCookiePreferences, useMapsConsent } from "@/lib/cookie-consent";
 import { esFotoCarta, imagenOptimizada } from "@/lib/carta-ssg";
+import { fotoQuitadaDeLaWeb } from "@/lib/foto-en-web";
 import { ordenarPorOrdenEnCategoria } from "@/lib/orden-carta.mjs";
 import { NEGOCIO } from "@/lib/negocio";
 import { useTranslations } from "@/i18n/LanguageProvider";
@@ -539,6 +540,8 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
   };
 
   const getWineImage = (item: VinoRecord) => {
+    // «Foto en la web» apagado en el panel: se pinta como un vino sin foto.
+    if (fotoQuitadaDeLaWeb(item)) return null;
     return extractImageCandidate(item.imagen_url);
   };
 

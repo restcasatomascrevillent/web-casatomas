@@ -18,6 +18,7 @@ import { resolveTranslatedItem, type ItemTraducido } from "./carta-i18n";
 import { normalizeAlergenos } from "./alergenos";
 import type { Language } from "@/i18n/types";
 import { conFotosFondoNuevo, RUTA_FOTOS_FONDO_NUEVO } from "./fotos-carta-fondo";
+import { fotoQuitadaDeLaWeb } from "./foto-en-web";
 
 /** Con las fotos del fondo nuevo (ver `fotos-carta-fondo.ts`). */
 export const cartaSSG: typeof carta = { ...carta, platos: conFotosFondoNuevo(carta.platos) };
@@ -52,11 +53,13 @@ export const MOSTRAR_CARTA_BEBIDAS = cartaSSG.config?.mostrarCartaBebidas === tr
 export function platosParaJsonLd<
   T extends { imagen_url?: string; imagen_posicion_y?: number },
 >(platos: T[], mostrarFotos: boolean = MOSTRAR_FOTOS_PLATOS): T[] {
-  if (mostrarFotos) return platos;
-  return platos.map(
-    ({ imagen_url: _imagen, imagen_posicion_y: _encuadre, ...resto }) =>
-      resto as T,
-  );
+  // Tampoco la de un plato con «Foto en la web» apagado en el panel.
+  if (mostrarFotos && !platos.some(fotoQuitadaDeLaWeb)) return platos;
+  return platos.map((plato) => {
+    if (mostrarFotos && !fotoQuitadaDeLaWeb(plato)) return plato;
+    const { imagen_url: _imagen, imagen_posicion_y: _encuadre, ...resto } = plato;
+    return resto as T;
+  });
 }
 
 /** Categoría que `CartaPlatos` selecciona al montarse (`CartaPlatos.tsx`). */
