@@ -467,5 +467,7 @@
         ]
       }
     }
-  }
+  },
+  {"id": "e2e-cartel", "titulo": "Menú de Nochevieja", "titulo_en": "New Year's Eve menu", "titulo_fr": "Menu du Réveillon", "descripcion": "Cena del 31 de diciembre. Mira el cartel con el menú completo.", "icono": "sparkles", "imagen_url": null, "destacado": false, "orden": 8, "activo": true, "botones": ["ver_foto", "llamar"], "plato_id": null, "menu": null, "foto_boton_url": "https://fotos-e2e.casatomas.test/cartel-e2e.jpg"},
+  {"id": "e2e-cartel-sin-foto", "titulo": "Cartel sin foto", "descripcion": "«Ver cartel» sin una foto https no sale.", "icono": "star", "imagen_url": null, "destacado": false, "orden": 9, "activo": true, "botones": ["ver_foto"], "plato_id": null, "menu": null, "foto_boton_url": "http://no-https.test/a.jpg"}
 ]
