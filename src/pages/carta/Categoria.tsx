@@ -22,6 +22,7 @@ import type { PlatoSSG } from "@/lib/carta-ssg-types";
 import { IconoCategoria } from "@/components/carta/IconoCategoria";
 import { Wine, Beer } from "lucide-react";
 import { useMostrarFotosPlatos } from "@/hooks/useMostrarFotosPlatos";
+import { useFotosPlatosQuitadas } from "@/hooks/useFotosPlatosQuitadas";
 import { useMontadoSobreEl404 } from "@/lib/hidratacion-404";
 import NotFound from "@/pages/NotFound";
 import { breadcrumbSchema, menuPagina, menuSchema, SITE_URL } from "@/lib/negocio";
@@ -42,12 +43,16 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
  * van en `conFoto` (una sola rejilla, el orden de siempre) y `sinFoto` queda
  * vacío: no tiene sentido un «También en …» sin nada encima.
  */
-export function separarPorFoto<T extends Pick<PlatoSSG, "imagen_url">>(
+export function separarPorFoto<T extends Pick<PlatoSSG, "imagen_url"> & { id?: string }>(
   platos: T[],
   mostrarFotos: boolean,
+  /** Platos con «Foto en la web» apagado en el panel: cuentan como sin foto. */
+  fotosQuitadas: ReadonlySet<string> = new Set(),
 ): { conFoto: T[]; sinFoto: T[] } {
   if (!mostrarFotos) return { conFoto: platos, sinFoto: [] };
-  const conFoto = platos.filter((plato) => resolverImagen(plato.imagen_url, SUPABASE_URL));
+  const conFoto = platos.filter(
+    (plato) => !(plato.id && fotosQuitadas.has(plato.id)) && resolverImagen(plato.imagen_url, SUPABASE_URL),
+  );
   if (conFoto.length === 0) return { conFoto: platos, sinFoto: [] };
   return { conFoto, sinFoto: platos.filter((plato) => !conFoto.includes(plato)) };
 }
@@ -163,6 +168,8 @@ const CartaCategoria = () => {
   // Interruptor «Fotos de platos en Casa Tomás»: valor del build y relectura
   // en el navegador (ver el hook). Antes del `return` temprano: es un hook.
   const mostrarFotos = useMostrarFotosPlatos();
+  // «Foto en la web» de cada plato (panel, 11/12/2026): build + relectura en el navegador.
+  const fotosQuitadas = useFotosPlatosQuitadas();
   const platoResaltado = usePlatoResaltado();
   const montadoSobreEl404 = useMontadoSobreEl404();
 
@@ -210,7 +217,7 @@ const CartaCategoria = () => {
   // en …» con los que aún no la tienen (cada grupo en el orden de la carta).
   // Con las fotos apagadas en el panel, o si ninguno tiene foto, una sola
   // rejilla en el orden de siempre.
-  const grupos = separarPorFoto(platosTraducidos, mostrarFotos);
+  const grupos = separarPorFoto(platosTraducidos, mostrarFotos, fotosQuitadas);
   const pintarPlato = (plato: ItemTraducido<PlatoSSG>, indice: number) => (
     <ProductoCard
       key={plato.id ?? `${plato.nombre}-${indice}`}
@@ -218,7 +225,7 @@ const CartaCategoria = () => {
       categoria={etiqueta}
       prioridad={indice < 3}
       cantidadEnPedido={cantidadDe(plato)}
-      mostrarFoto={mostrarFotos}
+      mostrarFoto={mostrarFotos && !(plato.id && fotosQuitadas.has(plato.id))}
       resaltado={platoResaltado === anclaPlato(plato.id)}
       onAnadir={() => {
         // Mismo nombre y categoría que guarda `CartaPlatos` desde la
