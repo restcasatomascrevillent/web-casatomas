@@ -30,6 +30,8 @@ export interface PlatoSSG {
   orden?: string | number;
   imagen_url?: string;
   imagen_posicion_y?: number;
+  /** «Foto en la web» del panel: solo viene cuando es false (foto quitada). Ver `@/lib/foto-en-web`. */
+  mostrar_foto_web?: boolean;
   /**
    * Vídeo 4:3 de 3–4 s del plato (bucket `platos`). Columna nueva: puede no
    * venir en la fila; se lee siempre con `videoDePlato` (`@/lib/foto-plato`).
@@ -66,6 +68,8 @@ export interface VinoSSG {
   orden?: string | number;
   imagen_url?: string;
   imagen_posicion_y?: number;
+  /** «Foto en la web» del panel: solo viene cuando es false (foto quitada). Ver `@/lib/foto-en-web`. */
+  mostrar_foto_web?: boolean;
   denominacion_origen?: string;
   ubicacion_region?: string;
   ubicacion_pais?: string;

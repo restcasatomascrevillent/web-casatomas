@@ -63,6 +63,9 @@ const CAMPOS_SALIDA = {
     // Columna nueva, aún sin crear en todas las BD: con `select=*` simplemente
     // no viene y aquí se descarta sin error.
     'video_url',
+    // «Foto en la web» por plato (11/12/2026, migración 20261227100000 del panel):
+    // solo viaja cuando es false (ver `descargarTabla`). Sin la columna no viene.
+    'mostrar_foto_web',
     'ingredientes', 'sin_gluten_disponible',
     'etiquetas_dieteticas',
     // «Apto para celíacos» / «Apto sin lactosa» decididos a mano (10/11/2026, migración
@@ -78,7 +81,7 @@ const CAMPOS_SALIDA = {
     'categoria', 'categoria_en', 'categoria_fr',
     'descripcion', 'descripcion_en', 'descripcion_fr',
     'precio_eur', 'unidad', 'orden',
-    'imagen_url', 'imagen_posicion_y',
+    'imagen_url', 'imagen_posicion_y', 'mostrar_foto_web',
     'denominacion_origen', 'ubicacion_region', 'ubicacion_pais',
     'alergenos_oficiales', 'alergenos_inferidos', 'alergenos_notas',
     'alergenos_en', 'alergenos_fr',
@@ -207,7 +210,12 @@ async function descargarTabla(baseUrl, key, tabla) {
   }
   const permitidas = CAMPOS_SALIDA[tabla] ? new Set(CAMPOS_SALIDA[tabla]) : null;
   // Antes de compactar: `orden` decide la posición aunque llegue vacío.
-  return ordenarPorOrdenEnCategoria(filas).map((fila) => compactar(fila, permitidas));
+  return ordenarPorOrdenEnCategoria(filas).map((fila) => {
+    const compacta = compactar(fila, permitidas);
+    // «Foto en la web»: true es lo de siempre, no hace falta que viaje.
+    if (compacta.mostrar_foto_web !== false) delete compacta.mostrar_foto_web;
+    return compacta;
+  });
 }
 
 /**
