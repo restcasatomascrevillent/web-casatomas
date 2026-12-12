@@ -305,8 +305,11 @@ const ProductoCard = ({
           >
             {imagen && (
               <div
-                className={`relative row-span-2 m-3 mr-0 h-28 w-28 self-center overflow-hidden rounded-xl bg-muted sm:row-span-1 sm:m-0 sm:h-auto sm:w-full sm:self-auto sm:rounded-none ${
-                  fotoCarta ? "sm:aspect-[4/3]" : "sm:h-48"
+                className={`relative row-span-2 m-3 mr-0 self-center overflow-hidden rounded-xl bg-muted sm:row-span-1 sm:m-0 sm:h-auto sm:w-full sm:self-auto sm:rounded-none ${
+                  // Fotos de carta (4:3): también en el móvil el hueco es 4:3
+                  // (128×96), para que el plato se vea entero. Antes era un
+                  // cuadrado y `object-cover` cortaba los lados del plato (12/12/2026).
+                  fotoCarta ? "h-24 w-32 sm:aspect-[4/3]" : "h-28 w-28 sm:h-48"
                 }`}
               >
                 {/* Pulsar la foto (o el vídeo) la abre en grande. `z-[1]`: por
