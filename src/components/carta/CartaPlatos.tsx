@@ -29,6 +29,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { esFotoCarta, imagenOptimizada } from "@/lib/carta-ssg";
 import { fotoConFondoNuevo, RUTA_FOTOS_FONDO_NUEVO } from "@/lib/fotos-carta-fondo";
+import { fotoQuitadaDeLaWeb } from "@/lib/foto-en-web";
 import { videoDePlato } from "@/lib/foto-plato";
 import FotoPlato from "./FotoPlato";
 import { Badge } from "@/components/ui/badge";
@@ -205,7 +206,7 @@ const CartaPlatos = ({
           ...item,
           unidad: normalizarUnidadPlato(item.unidad),
           // Fotos con el fondo nuevo (ver `fotos-carta-fondo.ts`).
-          imagen_url: fotoConFondoNuevo(item.imagen_url),
+          imagen_url: fotoQuitadaDeLaWeb(item) ? "" : fotoConFondoNuevo(item.imagen_url),
           alergenos_oficiales: normalizeAlergenos(item.alergenos_oficiales),
           alergenos_inferidos: normalizeAlergenos(item.alergenos_inferidos),
           expanded: Boolean((item as any).expanded),

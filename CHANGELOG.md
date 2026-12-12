@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.19.0] - 2026-12-12
+
+Objetivo: La web respeta el interruptor «Foto en la web» de cada plato y vino
+
+### Añadido
+- Carta: respetar el interruptor «Foto en la web» de cada plato y vino ([#120](https://github.com/restcasatomascrevillent/web-casatomas/pull/120))
+
 ## [1.18.0] - 2026-12-11
 
 Objetivo: Botón «Ver cartel» que abre la foto de la novedad
