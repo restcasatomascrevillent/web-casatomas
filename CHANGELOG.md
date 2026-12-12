@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.18.0] - 2026-12-11
+
+Objetivo: Botón «Ver cartel» que abre la foto de la novedad
+
+### Añadido
+- Novedades: botón «Ver cartel» que abre la foto a su tamaño ([#118](https://github.com/restcasatomascrevillent/web-casatomas/pull/118))
+
 ## [1.17.0] - 2026-12-10
 
 Objetivo: Fotos de los platos con el fondo nuevo Azul Casa Tomás (preview C) y Ajo y tomate sin foto
