@@ -46,6 +46,16 @@
  *      Android `/version.json` tampoco respondía y la recarga sí arregló la
  *      página). Si el error se repite, sale entonces.
  *
+ * Ficheros que dieron 404 (CAS-5, 12/12/2026): Vercel manda las 404 de
+ * `/assets` con la misma cabecera que los ficheros buenos (`immutable`, un
+ * año), y el navegador las guarda. Si un fichero falta un momento (dos builds
+ * seguidas de la v1.19.0, 07:11 y 07:13: la pestaña cargó el HTML nuevo y su
+ * `Index-*.js` aún no estaba), cada recarga volvía a sacar la 404 de la caché
+ * y la página no cargaba durante minutos. Antes de decidir, los ficheros de
+ * `/assets` que fallaron se piden otra vez sin caché (`cache: "reload"`), lo
+ * que sustituye la 404 guardada: el reintento y el botón «Recargar» ya los
+ * cargan de verdad.
+ *
  * Puertas (todas llevan a la misma decisión): `vite:preloadError`,
  * `importarConRecarga` en los `lazy()`, `SectionErrorBoundary`, el
  * `errorElement` de las rutas (`ErrorDeRuta`) y las promesas sin capturar.
@@ -89,6 +99,36 @@ export const esErrorDeVersionAntigua = (error: unknown): boolean => {
     mensaje,
   );
 };
+
+/**
+ * Ficheros de `/assets` de esta web que aparecen en un mensaje de error
+ * (Chrome y Vite dicen la URL; Safari no). Solo del mismo origen.
+ */
+export function ficherosDeError(texto: string, origen: string = typeof window !== "undefined" ? window.location.origin : ""): string[] {
+  const urls = new Set<string>();
+  for (const m of texto.matchAll(/(?:https?:\/\/[^\s"'()<>]+)?\/assets\/[^\s"'()<>?#]+/g)) {
+    try {
+      const url = new URL(m[0], origen || undefined);
+      if (origen && url.origin !== origen) continue;
+      urls.add(url.href);
+    } catch {
+      // URL mal formada: nada que refrescar.
+    }
+  }
+  return [...urls];
+}
+
+/** Pide otra vez los ficheros sin caché: sustituye en la caché del navegador una 404 guardada (ver cabecera). */
+export async function refrescarFicheros(urls: string[], pedir: typeof fetch = (u, i) => fetch(u, i), esperaMs = ESPERA_VERSION_MS): Promise<void> {
+  if (!urls.length) return;
+  const control = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const temporizador = setTimeout(() => control?.abort(), esperaMs);
+  try {
+    await Promise.all(urls.map((u) => pedir(u, { cache: "reload", credentials: "same-origin", signal: control?.signal }).catch(() => undefined)));
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
 
 /** Build de ESTA pestaña: el hash del SSG (cambia en cada build); si falta, el commit. */
 export function buildActual(): string {
@@ -150,6 +190,8 @@ export interface Entorno {
   msDesdeInicio?: () => number;
   /** Avisa una vez cuando vuelve la red (evento `online`). Sin él, no se espera a la red. */
   alVolverLaRed?: (fn: () => void) => void;
+  /** Pide sin caché los ficheros que fallaron (CAS-5, 404 guardadas). Sin él, no se refrescan. */
+  refrescarFicheros?: (urls: string[]) => Promise<void>;
 }
 
 const entornoNavegador = (): Entorno => {
@@ -180,6 +222,7 @@ const entornoNavegador = (): Entorno => {
     },
     msDesdeInicio: () => (typeof performance !== "undefined" ? performance.now() : Number.POSITIVE_INFINITY),
     alVolverLaRed: (fn) => window.addEventListener("online", fn, { once: true }),
+    refrescarFicheros: (urls) => refrescarFicheros(urls),
   };
 };
 
@@ -193,6 +236,11 @@ let avisoOfrecido: AvisoRecarga | null = null;
 let avisosEnLinea = 0;
 /** Alguna puerta ha dicho que lo que falló es una página (ruta), no una sección. */
 let falloDePagina = false;
+/** Ficheros de `/assets` que han fallado y aún no se han pedido otra vez sin caché. */
+const ficherosFallidos = new Set<string>();
+const anotarFicheros = (texto: string | undefined) => {
+  if (texto) ficherosDeError(texto).forEach((u) => ficherosFallidos.add(u));
+};
 /** La recarga decidida es un reintento sin versión nueva: no deja aviso para Logs. */
 let recargaDeReintento = false;
 /** Build a la que iba la recarga decidida («?build» si no se sabía cuál había publicada). */
@@ -363,7 +411,12 @@ function marcarReintento(e: Entorno, destino: string | null): boolean {
 
 async function decidir(e: Entorno): Promise<Decision> {
   objetivoRecarga = null;
-  const publicada = await e.buildPublicada();
+  const urls = [...ficherosFallidos];
+  ficherosFallidos.clear();
+  const [publicada] = await Promise.all([
+    e.buildPublicada(),
+    urls.length && e.refrescarFicheros ? e.refrescarFicheros(urls).catch(() => undefined) : undefined,
+  ]);
   if (publicada && publicada === e.build) {
     if (!puedeReintentar(e)) return "sin_version_nueva";
     recargaDeReintento = true;
@@ -416,6 +469,7 @@ export interface OpcionesFallo {
 
 export function decidirTrasFallo(aviso: AvisoRecarga | null, entorno?: Entorno, opciones?: OpcionesFallo): Promise<Decision> {
   avisoOfrecido ??= aviso;
+  anotarFicheros(aviso?.datos.error?.mensaje);
   // Antes de las salidas rápidas: la primera puerta (p. ej. `vite:preloadError`) no sabe si es una
   // página; la del `lazy` de la ruta llega justo después, con la decisión aún esperando a /version.json.
   if (opciones?.pagina) falloDePagina = true;
@@ -479,6 +533,7 @@ export function registrarFalloDeCarga(tipo: TipoActividad, datos: DatosActividad
 /** Igual, para un fallo que ya se sabe que es de un fichero de la web (p. ej. un 404 de `/assets`). */
 export function registrarFalloDeVersion(tipo: TipoActividad, datos: DatosActividad, entorno?: Entorno): Promise<Decision> {
   // Solo el error que lo provocó se guarda para después de recargar; los 404 de recursos no (son ruido de la recarga).
+  if (tipo === "error_recurso") anotarFicheros(`${datos.objetivo ?? ""} ${datos.error?.mensaje ?? ""}`);
   return decidirTrasFallo(tipo === "error_recurso" ? null : { tipo, datos }, entorno).then((d) => {
     if (d !== "recargar") registrarActividad(tipo, marcarDatos(datos, d));
     return d;
@@ -575,6 +630,7 @@ export function _reiniciarRecarga(): void {
   falloDePagina = false;
   recargaDeReintento = false;
   objetivoRecarga = null;
+  ficherosFallidos.clear();
   router = null;
   oyentes.clear();
   if (typeof document !== "undefined") {
