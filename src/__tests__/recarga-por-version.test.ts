@@ -19,6 +19,10 @@
  *     sección o un recurso se reintentan recargando como una página (una vez
  *     por build y página); con la página ya abierta, una sección sigue sin
  *     recargar.
+ *   · CAS-5 (12/12/2026): Vercel manda las 404 de `/assets` con `immutable`
+ *     y el navegador las guarda: tras dos builds seguidas, un `Index-*.js`
+ *     que faltó un momento seguía fallando en cada recarga durante minutos.
+ *     Antes de decidir, los ficheros que fallaron se piden sin caché.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -30,11 +34,14 @@ import {
   decidirTrasFallo,
   destinoPendiente,
   esErrorDeVersionAntigua,
+  ficherosDeError,
   importarConRecarga,
   instalarRecargaPorVersion,
   leerBuildPublicada,
   leerEstadoRecarga,
   registrarAvisoEnLinea,
+  registrarFalloDeVersion,
+  refrescarFicheros,
   registrarRouter,
   type Entorno,
 } from "@/lib/recarga-por-version";
@@ -472,5 +479,52 @@ describe("leerBuildPublicada", () => {
     const colgada = ((_u: unknown, init?: RequestInit) =>
       new Promise((_ok, ko) => init?.signal?.addEventListener("abort", () => ko(new DOMException("abortada", "AbortError"))))) as unknown as typeof fetch;
     await expect(leerBuildPublicada(colgada, 10)).resolves.toBeNull();
+  });
+});
+
+describe("CAS-5 (12/12): 404 de /assets guardadas en la caché del navegador", () => {
+  const ORIGEN = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+
+  it("saca del mensaje los ficheros de /assets del mismo origen (Chrome, Vite CSS); Safari no dice URL", () => {
+    expect(ficherosDeError(`TypeError: Failed to fetch dynamically imported module: ${ORIGEN}/assets/Index-C7BnaTtH.js`, ORIGEN)).toEqual([
+      `${ORIGEN}/assets/Index-C7BnaTtH.js`,
+    ]);
+    expect(ficherosDeError("Unable to preload CSS for /assets/Carta-ab12.css", ORIGEN)).toEqual([`${ORIGEN}/assets/Carta-ab12.css`]);
+    expect(ficherosDeError("TypeError: Importing a module script failed.", ORIGEN)).toEqual([]);
+    expect(ficherosDeError("Failed to fetch dynamically imported module: https://otra.web/assets/x.js", ORIGEN)).toEqual([]);
+  });
+
+  it("los pide otra vez sin caché (cache: reload) y no falla si la red tampoco responde", async () => {
+    const pedir = vi.fn(async (_u: RequestInfo | URL, _i?: RequestInit) => ({ ok: true }) as Response);
+    await refrescarFicheros([`${ORIGEN}/assets/a.js`, `${ORIGEN}/assets/b.js`], pedir as unknown as typeof fetch);
+    expect(pedir).toHaveBeenCalledTimes(2);
+    expect(pedir.mock.calls[0][1]).toMatchObject({ cache: "reload" });
+    await expect(refrescarFicheros([`${ORIGEN}/assets/a.js`], (async () => { throw new TypeError("Failed to fetch"); }) as unknown as typeof fetch)).resolves.toBeUndefined();
+    const nada = vi.fn();
+    await refrescarFicheros([], nada as unknown as typeof fetch);
+    expect(nada).not.toHaveBeenCalled();
+  });
+
+  it("antes de decidir (y antes del reintento) refresca el fichero que falló; sin URL, no pide nada", async () => {
+    const refrescar = vi.fn(async () => undefined);
+    const { e, irA } = entorno({ publicada: "aaa", refrescarFicheros: refrescar });
+    const error = new TypeError(`Failed to fetch dynamically imported module: ${ORIGEN}/assets/Index-C7BnaTtH.js`);
+    await expect(decidirTrasFallo({ tipo: "error_promesa", datos: { error: { mensaje: error.message } } }, e, { pagina: true })).resolves.toBe("recargar");
+    expect(refrescar).toHaveBeenCalledWith([`${ORIGEN}/assets/Index-C7BnaTtH.js`]);
+    expect(irA).toHaveBeenCalled();
+
+    _reiniciarRecarga();
+    const otro = entorno({ publicada: "aaa", refrescarFicheros: vi.fn(async () => undefined) });
+    await decidirTrasFallo({ tipo: "error_promesa", datos: { error: { mensaje: "TypeError: Importing a module script failed." } } }, otro.e);
+    expect(otro.e.refrescarFicheros).not.toHaveBeenCalled();
+  });
+
+  it("también el <script>/<link> de /assets que no cargó (error_recurso), y un fallo al refrescar no cambia la decisión", async () => {
+    const refrescar = vi.fn(async () => {
+      throw new Error("x");
+    });
+    const { e } = entorno({ refrescarFicheros: refrescar });
+    await expect(registrarFalloDeVersion("error_recurso", { objetivo: `${ORIGEN}/assets/client-CHi__bHm.js` }, e)).resolves.toBe("recargar");
+    expect(refrescar).toHaveBeenCalledWith([`${ORIGEN}/assets/client-CHi__bHm.js`]);
   });
 });
