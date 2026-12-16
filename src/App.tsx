@@ -12,6 +12,7 @@ import SaltarAlContenido from "./components/SaltarAlContenido";
 import PageTransition from "./components/PageTransition";
 import { SectionErrorBoundary } from "./components/SectionErrorBoundary";
 import ErrorDeRuta from "./components/ErrorDeRuta";
+import PuertaNavidad from "./components/navidad/PuertaNavidad";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { Language } from "@/i18n/types";
 import { HANDLE_PAGINA_NO_ENCONTRADA } from "@/lib/hidratacion-404";
@@ -84,6 +85,9 @@ const Layout = ({ lang }: { lang: Language }) => (
         {/* "Pregunta a Tomy" + ticket del pedido, en todas las páginas (antes el
             ticket solo existía dentro de `CartaSection`, en la portada). */}
         <FloatingActions />
+        {/* Nieve, adornos y galleta de jengibre del 1 de diciembre al 6 de enero
+            (`?navidad=1` / `?navidad=0` para probar). Solo cliente: no toca el SSG. */}
+        <PuertaNavidad />
       </TooltipProvider>
     </LanguageProvider>
     {/* Vercel Web Analytics (sin cookies). Renderiza `null` y solo inyecta el
