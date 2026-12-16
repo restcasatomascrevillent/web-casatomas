@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import { MapPin, Wine } from "lucide-react";
 import { esFotoCarta, imagenOptimizada, resolverImagen } from "@/lib/carta-ssg";
+import { fotoVinoConFondoCrema } from "@/lib/fotos-vinos-fondo";
 import { origenComprobable } from "@/lib/origenes-vino";
 import { formatearPrecio } from "@/lib/precios";
 import { categoriaCorta, etiquetaTipoVino, tipoVino } from "@/lib/tipos-vino";
@@ -37,7 +38,7 @@ const TarjetaVinoTienda = ({ vino, language, textos, descuentoPct }: TarjetaVino
   const nombre = nombreVinoVisible(vino, language);
   const denominacion = categoriaCorta(vino.categoria ?? "", language);
   const origen = [origenComprobable(vino.ubicacion_region), origenComprobable(vino.ubicacion_pais)].filter(Boolean).join(" · ");
-  const foto = resolverImagen(vino.imagen_url, SUPABASE_URL);
+  const foto = fotoVinoConFondoCrema(resolverImagen(vino.imagen_url, SUPABASE_URL));
   const [fotoRota, setFotoRota] = useState(false);
   const conFoto = !!foto && !fotoRota;
   const fotoCarta = conFoto && esFotoCarta(foto);
@@ -80,7 +81,7 @@ const TarjetaVinoTienda = ({ vino, language, textos, descuentoPct }: TarjetaVino
         <div
           className={cn(
             "order-first shrink-0 overflow-hidden border-r border-border/60",
-            fotoCarta ? "aspect-[3/5] w-[27%] max-w-[6.5rem] bg-[#cdae77]" : "aspect-[3/4] w-[30%] max-w-[7rem] bg-[#1a1612]",
+            fotoCarta ? "aspect-[3/5] w-[27%] max-w-[6.5rem] bg-[#f5eee0]" : "aspect-[3/4] w-[30%] max-w-[7rem] bg-[#1a1612]",
           )}
         >
           <img

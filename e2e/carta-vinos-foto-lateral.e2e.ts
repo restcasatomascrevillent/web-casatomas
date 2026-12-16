@@ -143,8 +143,8 @@ for (const ancho of [320, 375, 768, 1280]) {
       expect(await tarj.locator("img").evaluate((i) => [i.getAttribute("width"), i.getAttribute("height"), i.getAttribute("loading"), i.getAttribute("decoding")])).toEqual(["900", "1200", "lazy", "async"]);
       const natural = await tarj.locator("img").evaluate((i: HTMLImageElement) => i.naturalHeight / i.naturalWidth);
       expect(natural).toBeCloseTo(4 / 3, 2);
-      // Fondo del marco: la cartulina kraft de las fotos de carta, no el marrón oscuro de antes.
-      expect(await marco.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(205, 174, 119)");
+      // Fondo del marco: el crema de las fotos de carta (16/12/2026), no el marrón oscuro de antes.
+      expect(await marco.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(245, 238, 224)");
 
       // Misma escala con foto que sin ella: título 16 px y precio 18 px (16 px por debajo de 360 px de ancho).
       const escala = () => tarj.evaluate((t) => [getComputedStyle(t.querySelector("h2")!).fontSize, getComputedStyle(t.querySelector("div.border-t > span")!).fontSize]);
