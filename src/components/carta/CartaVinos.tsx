@@ -38,6 +38,7 @@ import { getEdadVinosConfirmada, getUserPedido, setEdadVinosConfirmada, setUserP
 import { openCookiePreferences, useMapsConsent } from "@/lib/cookie-consent";
 import { esFotoCarta, imagenOptimizada } from "@/lib/carta-ssg";
 import { fotoQuitadaDeLaWeb } from "@/lib/foto-en-web";
+import { fotoVinoConFondoCrema } from "@/lib/fotos-vinos-fondo";
 import { ordenarPorOrdenEnCategoria } from "@/lib/orden-carta.mjs";
 import { NEGOCIO } from "@/lib/negocio";
 import { useTranslations } from "@/i18n/LanguageProvider";
@@ -542,7 +543,8 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
   const getWineImage = (item: VinoRecord) => {
     // «Foto en la web» apagado en el panel: se pinta como un vino sin foto.
     if (fotoQuitadaDeLaWeb(item)) return null;
-    return extractImageCandidate(item.imagen_url);
+    // Fondo crema (ver `fotos-vinos-fondo.ts`): la propia web sirve la foto nueva.
+    return fotoVinoConFondoCrema(extractImageCandidate(item.imagen_url));
   };
 
   const handleCategoryChange = (category: string) => {
@@ -851,7 +853,7 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
                       //  - Foto de carta (`-carta-<ext>.webp`, lienzo 3:4 con la
                       //    botella al ~25 % del ancho, centrada): marco 3:5 con
                       //    `object-cover`. Con un marco igual o más estrecho que 3:4
-                      //    el `cover` solo recorta cartulina de los lados, nunca la
+                      //    el `cover` solo recorta fondo de los lados, nunca la
                       //    botella en alto, y desaparecen las franjas cuando la
                       //    ficha estira el marco por un nombre largo.
                       //  - Foto antigua (otras proporciones, oscuras con halo
@@ -859,7 +861,7 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
                       //    oscuro de siempre, entera.
                       <div
                         id={`foto-vino-${cardKey}`}
-                        className={`order-first shrink-0 overflow-hidden border-r border-border/60 ${fotoCarta ? "aspect-[3/5] w-[27%] max-w-[6.5rem] bg-[#cdae77]" : "aspect-[3/4] w-[36%] max-w-[8rem] bg-[#1a1612]"}`}
+                        className={`order-first shrink-0 overflow-hidden border-r border-border/60 ${fotoCarta ? "aspect-[3/5] w-[27%] max-w-[6.5rem] bg-[#f5eee0]" : "aspect-[3/4] w-[36%] max-w-[8rem] bg-[#1a1612]"}`}
                       >
                         <img
                           src={imagenOptimizada(imageUrl, 640) || undefined}

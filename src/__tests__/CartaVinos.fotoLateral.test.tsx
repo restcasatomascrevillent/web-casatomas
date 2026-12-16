@@ -114,7 +114,7 @@ describe("CartaVinos — foto en el lateral de la tarjeta", () => {
 
   it("el fondo del marco casa con la foto: cartulina para «-carta», el oscuro de siempre para las antiguas", async () => {
     const user = userEvent.setup(); render(<Wrapped />); await confirmarEdad(user);
-    expect(marcoDe(/Capellanía Reserva/)).toHaveClass("bg-[#cdae77]");
+    expect(marcoDe(/Capellanía Reserva/)).toHaveClass("bg-[#f5eee0]");
     expect(marcoDe(/Capellanía Reserva/).className).not.toContain("bg-[#1a1612]");
     expect(marcoDe(/Viña Antigua/)).toHaveClass("bg-[#1a1612]");
   });
