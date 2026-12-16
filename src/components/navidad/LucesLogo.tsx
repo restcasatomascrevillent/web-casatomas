@@ -56,8 +56,11 @@ const trazarCostado = (puntos: Punto[]): string => {
   let desde: Punto = PUNTA;
   puntos.forEach((hasta, i) => {
     if (i % 2 === 0) {
-      const c1 = { x: desde.x + 0.35 * (hasta.x - desde.x), y: desde.y + 0.35 * (hasta.y - desde.y) + 10 };
-      const c2 = { x: hasta.x + 0.22 * (desde.x - hasta.x), y: hasta.y + 11 };
+      // La primera rama, la de la estrella, se abomba un poco hacia fuera:
+      // deja aire sobre el emblema para colgar más luces bajo la estrella.
+      const comba = i === 0 ? -9 : 10;
+      const c1 = { x: desde.x + 0.35 * (hasta.x - desde.x), y: desde.y + 0.35 * (hasta.y - desde.y) + comba };
+      const c2 = { x: hasta.x + 0.22 * (desde.x - hasta.x), y: hasta.y + (i === 0 ? 2 : 11) };
       d += ` C${c1.x.toFixed(1)} ${c1.y.toFixed(1)} ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} ${hasta.x} ${hasta.y}`;
     } else {
       d += ` Q${(desde.x + hasta.x) / 2} ${Math.max(desde.y, hasta.y) + 6} ${hasta.x} ${hasta.y}`;
@@ -84,6 +87,9 @@ const ESTRELLA = (() => {
   return `M${puntos.join(" L")} Z`;
 })();
 
+/** Tamaño de bombillas y estrella según el ancho del logo en pantalla. */
+const escalaBombillas = (ancho: number) => 1.1 * Math.min(1.5, Math.pow(ANCHO / Math.max(ancho, 1), 0.4));
+
 type Bombilla = { x: number; y: number; color: string; giro: number; retraso: number };
 
 type Caja = { left: number; top: number; width: number; height: number };
@@ -93,6 +99,7 @@ const LucesLogo = () => {
   const [caja, setCaja] = useState<Caja | null>(null);
   const [bombillas, setBombillas] = useState<Bombilla[]>([]);
   const cableRef = useRef<SVGPathElement>(null);
+  const escalaHecha = useRef(0);
 
   // Busca el logo (solo existe en la portada) y vuelve a mirar al navegar.
   useEffect(() => {
@@ -133,33 +140,47 @@ const LucesLogo = () => {
     };
   }, [destino]);
 
-  // Reparte las bombillas a lo largo del cable, a la misma distancia entre sí.
+  // En móvil el logo es más pequeño: las bombillas encogen menos que él para que se vean.
+  const escala = caja ? escalaBombillas(caja.width) : 1;
+
+  // Reparte las bombillas por el cable sin que se toquen entre sí ni con la
+  // estrella ni con el emblema. Bajo la estrella van más juntas (pero sin
+  // pisarse), para que la punta del árbol brille más.
   useLayoutEffect(() => {
     const cable = cableRef.current;
-    if (!cable || !caja || bombillas.length) return;
+    if (!cable || !caja || escalaHecha.current === escala) return;
+    escalaHecha.current = escala;
     const largo = cable.getTotalLength();
-    const n = 46;
     const lista: Bombilla[] = [];
-    for (let i = 0; i < n; i++) {
-      const p = cable.getPointAtLength(((i + 0.5) / n) * largo);
-      // Junto a la punta manda la estrella, y ninguna bombilla tapa el emblema.
-      if (Math.hypot(p.x - PUNTA.x, p.y - PUNTA.y) < 30) continue;
-      if (Math.hypot(p.x - CX, p.y + 12 - CY) < R_EMBLEMA + 6) continue;
+    // Centro del cristal de una bombilla colgada en (x, y), en píxeles del logo.
+    const centro = (x: number, y: number) => ({ x, y: y + 8.5 * escala });
+    const colocadas: { x: number; y: number }[] = [];
+    for (let l = 0; l <= largo; l += 1.5) {
+      const p = cable.getPointAtLength(l);
+      const c = centro(p.x, p.y);
+      const deLaPunta = Math.hypot(c.x - PUNTA.x, c.y - PUNTA.y);
+      // La estrella mide ~15 de radio y el cristal ~6: que no se toquen.
+      if (deLaPunta < 22 * escala) continue;
+      // Ninguna bombilla encima del emblema.
+      if (Math.hypot(c.x - CX, c.y - CY) < R_EMBLEMA + 7 * escala) continue;
+      // Separación mínima: 12 (justo sin tocarse) bajo la estrella, 17 en el resto.
+      const separacion = (deLaPunta < 75 ? 12 : 17) * escala;
+      if (colocadas.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < separacion)) continue;
+      colocadas.push(c);
+      const i = lista.length;
       lista.push({
         x: p.x,
         y: p.y,
-        color: COLORES[lista.length % COLORES.length],
-        giro: ((i * 37) % 21) - 10, // entre -10° y 10°, sin azar: igual en cada carga
+        color: COLORES[i % COLORES.length],
+        giro: ((i * 37) % 13) - 6, // entre -6° y 6°, sin azar: igual en cada carga
         retraso: (i * 0.53) % 2.4,
       });
     }
     setBombillas(lista);
-  }, [caja, bombillas.length]);
+  }, [caja, escala]);
 
   if (!destino || !caja) return null;
 
-  // En móvil el logo es más pequeño: las bombillas encogen menos que él para que se vean.
-  const escala = 1.1 * Math.min(1.5, Math.pow(ANCHO / Math.max(caja.width, 1), 0.4));
 
   return createPortal(
     <svg
