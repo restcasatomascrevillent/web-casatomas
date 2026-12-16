@@ -21,7 +21,7 @@ const PuertaNavidad = () => {
       cancelIdleCallback?: (id: number) => void;
     };
     if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(() => setListo(true), { timeout: 2500 });
+      const id = w.requestIdleCallback(() => setListo(true), { timeout: 1200 });
       return () => w.cancelIdleCallback?.(id);
     }
     const id = window.setTimeout(() => setListo(true), 1200);

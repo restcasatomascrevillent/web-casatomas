@@ -26,6 +26,9 @@ const CY = 88;
 const R_EMBLEMA = 74;
 
 /** Lucecitas cálidas, blanco cálido y dorado: navideño y a juego con la web. */
+/** Cada cuántas unidades del cable se prueba a poner una luz (ver abajo). */
+const PASO_MUESTREO = 4;
+
 const COLORES = ["#ffe39a", "#ffc24d"];
 
 /** Punta del árbol (donde va la estrella), un poco por encima del emblema. */
@@ -211,8 +214,15 @@ const LucesLogo = () => {
       poner(q);
       poner({ x: ANCHO - q.x, y: q.y });
     });
-    // Luego, el resto repartido por el cable sin pisar a ninguna.
-    for (let l = 0; l <= largo; l += 1) {
+    // Luego, el resto repartido por el cable sin pisar a ninguna. Solo se
+    // recorre el costado izquierdo (la primera mitad del cable) y cada luz se
+    // copia en espejo a la derecha: el árbol queda simétrico y se hacen la
+    // mitad de cálculos.
+    // `getPointAtLength` es lento (recorre la curva desde el principio en cada
+    // llamada): una muestra por unidad en todo el cable eran ~1.300 llamadas y
+    // ~1,5 s de hilo bloqueado en un móvil medio antes de pintar las luces.
+    // Cada `PASO_MUESTREO` unidades y solo en una mitad son ~160 llamadas.
+    for (let l = 0; l <= largo / 2; l += PASO_MUESTREO) {
       const p = cable.getPointAtLength(l);
       const deLaPunta = Math.hypot(p.x - punta.x, p.y - punta.y);
       if (deLaPunta < 24 * escala) continue;
@@ -220,6 +230,7 @@ const LucesLogo = () => {
       const separacion = (deLaPunta < 70 ? 24 : 34) * escala;
       if (lista.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < separacion)) continue;
       poner(p);
+      poner({ x: ANCHO - p.x, y: p.y });
     }
     setBombillas(lista);
   }, [caja, escala, tamano, punta.x, punta.y]);
