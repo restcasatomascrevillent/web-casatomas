@@ -2,6 +2,17 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.20.0] - 2026-12-16
+
+Objetivo: Release conjunta: vinos con fondo crema, platos sin cortes y estilo navideño
+
+### Añadido
+- Navidad: nieve, adornos en los botones y galleta de jengibre ([#115](https://github.com/restcasatomascrevillent/web-casatomas/pull/115))
+- Carta: fotos de los vinos con el fondo «Crema» ([#125](https://github.com/restcasatomascrevillent/web-casatomas/pull/125))
+
+### Cambiado
+- Carta: fotos de platos enteras en el móvil, sin cortes ([#122](https://github.com/restcasatomascrevillent/web-casatomas/pull/122))
+
 ## [1.19.0] - 2026-12-12
 
 Objetivo: La web respeta el interruptor «Foto en la web» de cada plato y vino
