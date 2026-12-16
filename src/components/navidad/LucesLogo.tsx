@@ -196,13 +196,7 @@ const LucesLogo = () => {
     escalaHecha.current = escala * 100 + tamano;
     const largo = cable.getTotalLength();
     const lista: Bombilla[] = [];
-    for (let l = 0; l <= largo; l += 1) {
-      const p = cable.getPointAtLength(l);
-      const deLaPunta = Math.hypot(p.x - punta.x, p.y - punta.y);
-      if (deLaPunta < 24 * escala) continue;
-      if (Math.hypot(p.x - CX, p.y - CY) < R_EMBLEMA + 8 * escala) continue;
-      const separacion = (deLaPunta < 70 ? 24 : 34) * escala;
-      if (lista.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < separacion)) continue;
+    const poner = (p: Punto) => {
       const i = lista.length;
       lista.push({
         x: p.x,
@@ -210,6 +204,22 @@ const LucesLogo = () => {
         color: COLORES[i % COLORES.length],
         retraso: (i * 0.77) % 3.2, // desfasadas, sin azar: igual en cada carga
       });
+    };
+    // Primero, una luz en la punta de cada rama (siempre, a los dos lados).
+    COSTADO_IZQ.filter((_, i) => i % 2 === 0).forEach((p) => {
+      const q = agrandar(p, tamano);
+      poner(q);
+      poner({ x: ANCHO - q.x, y: q.y });
+    });
+    // Luego, el resto repartido por el cable sin pisar a ninguna.
+    for (let l = 0; l <= largo; l += 1) {
+      const p = cable.getPointAtLength(l);
+      const deLaPunta = Math.hypot(p.x - punta.x, p.y - punta.y);
+      if (deLaPunta < 24 * escala) continue;
+      if (Math.hypot(p.x - CX, p.y - CY) < R_EMBLEMA + 8 * escala) continue;
+      const separacion = (deLaPunta < 70 ? 24 : 34) * escala;
+      if (lista.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < separacion)) continue;
+      poner(p);
     }
     setBombillas(lista);
   }, [caja, escala, tamano, punta.x, punta.y]);
