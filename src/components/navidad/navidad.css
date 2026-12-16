@@ -175,10 +175,19 @@ html.navidad [data-adorno="pizarra"]::after {
   .navidad-luz {
     animation: navidad-parpadeo 2.4s ease-in-out infinite;
   }
+  /* La estrella de la punta del árbol centellea, más despacio que las luces. */
+  .navidad-estrella-brillo {
+    animation: navidad-centelleo 3.2s ease-in-out infinite;
+  }
   /* Con la nieve parada, también se quedan quietas. */
-  html[data-navidad-quieta] .navidad-luz {
+  html[data-navidad-quieta] .navidad-luz,
+  html[data-navidad-quieta] .navidad-estrella-brillo {
     animation: none;
   }
+}
+@keyframes navidad-centelleo {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
 }
 @keyframes navidad-parpadeo {
   0%, 100% { opacity: 1; }

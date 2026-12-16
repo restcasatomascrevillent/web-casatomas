@@ -47,3 +47,20 @@ export const fondoClaro = (color: string): boolean => {
   const [r, g, b] = n;
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6;
 };
+
+/** Lo que baja la bola por debajo del botón (hilo + bola + sombra), en px. */
+export const CAIDA_BOLA = 44;
+/** Como mucho, estos px de hueco se añaden a una tarjeta para que quepa la bola. */
+export const HUECO_MAXIMO = 40;
+
+/**
+ * Px que le faltan a una caja que recorta (`overflow: hidden`) para que la
+ * bola que cuelga de un botón quepa entera: 0 si ya cabe, `null` si falta
+ * tanto que es mejor dejar ese botón sin bola. `espacio` = px libres entre el
+ * borde de abajo del botón y el de la caja.
+ */
+export const huecoQueFalta = (espacio: number): number | null => {
+  const falta = Math.ceil(CAIDA_BOLA - espacio);
+  if (falta <= 0) return 0;
+  return falta <= HUECO_MAXIMO ? falta : null;
+};

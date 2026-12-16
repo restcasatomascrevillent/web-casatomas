@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 import { useTranslations } from "@/i18n/LanguageProvider";
-import { fondoClaro } from "@/lib/navidad";
+import { fondoClaro, huecoQueFalta } from "@/lib/navidad";
 import { SVG_BOLA_DORADA, SVG_BOLA_PIZARRA } from "./adornos";
 import GalletaJengibre from "./GalletaJengibre";
 import LucesLogo from "./LucesLogo";
@@ -48,6 +48,45 @@ const leerNieve = (): boolean => {
 /** Como mucho estos adornos por página: que sean un detalle, no una plaga. */
 const MAX_ADORNOS = 8;
 
+/**
+ * La caja más cercana que recorta lo que se sale (`overflow` distinto de
+ * `visible`), sin contar `html` ni `body` (esos solo recortan en horizontal).
+ */
+const cajaQueRecorta = (el: HTMLElement): HTMLElement | null => {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const e = getComputedStyle(p);
+    if (e.overflowY !== "visible" || e.overflowX !== "visible") return p;
+  }
+  return null;
+};
+
+/**
+ * Para que la bola no salga cortada (p. ej. el botón «Ver menú de hoy» al pie
+ * de su tarjeta en móvil): si la tarjeta recorta y no hay sitio debajo del
+ * botón, le añade ese poco de relleno abajo mientras dure la Navidad. Si falta
+ * demasiado, devuelve `false` y ese botón se queda sin bola.
+ */
+const hacerSitioBola = (el: HTMLElement, caja: DOMRect): boolean => {
+  const recorta = cajaQueRecorta(el);
+  if (!recorta) return true;
+  const borde = parseFloat(getComputedStyle(recorta).borderBottomWidth) || 0;
+  const falta = huecoQueFalta(recorta.getBoundingClientRect().bottom - borde - caja.bottom);
+  if (falta === null) return false;
+  if (falta > 0) {
+    if (recorta.dataset.navidadHueco === undefined) recorta.dataset.navidadHueco = recorta.style.paddingBottom;
+    const actual = parseFloat(getComputedStyle(recorta).paddingBottom) || 0;
+    recorta.style.paddingBottom = `${actual + falta}px`;
+  }
+  return true;
+};
+
+const quitarHuecos = () => {
+  document.querySelectorAll<HTMLElement>("[data-navidad-hueco]").forEach((el) => {
+    el.style.paddingBottom = el.dataset.navidadHueco ?? "";
+    delete el.dataset.navidadHueco;
+  });
+};
+
 const repartirAdornos = () => {
   const candidatos = Array.from(document.querySelectorAll<HTMLElement>("[data-boton]"));
   let indice = 0;
@@ -72,6 +111,7 @@ const repartirAdornos = () => {
       return o.top >= caja.bottom - 1 && o.top < caja.bottom + 38 && o.left < xBola + 14 && o.right > xBola - 14;
     });
     if (tapa) continue;
+    if (!hacerSitioBola(el, caja)) continue;
     el.dataset.adorno = fondoClaro(estilo.backgroundColor) ? "dorada" : "pizarra";
     indice++;
   }
@@ -249,6 +289,7 @@ const ModoNavidad = () => {
       window.removeEventListener("resize", programar);
       raiz.classList.remove("navidad");
       quitarAdornos();
+      quitarHuecos();
     };
   }, []);
 
