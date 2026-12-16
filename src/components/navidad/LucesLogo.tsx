@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 
 /**
  * Árbol de Navidad de luces alrededor del emblema del logo del hero: el cable
- * dibuja un abeto (dos costados y la base, que pasa entre el emblema y
- * «Casa Tomás») con una estrella dorada en la punta. El logo queda debajo,
+ * dibuja un abeto (dos costados de cuatro pisos de ramas curvadas, abierto
+ * por abajo) con una estrella dorada en la punta. El logo queda debajo,
  * entero y a la vista. Las bombillas parpadean despacio y la estrella
  * centellea (todo quieto con «reducir movimiento» o con la nieve parada).
  *
@@ -29,30 +29,47 @@ const COLORES = ["#ff3b4e", "#ffc93c", "#3ddc6a", "#4cb2ff", "#ff8bd0", "#fff2c4
 const PUNTA = { x: CX, y: -20 };
 
 /**
- * Costado izquierdo del abeto, de la punta a la base, en tres pisos de ramas
+ * Costado izquierdo del abeto, de la punta a la base, en cuatro pisos de ramas
  * (punta de rama → entrante → punta de rama…). El derecho es su reflejo. Los
- * entrantes quedan fuera del emblema redondo para no taparlo.
+ * entrantes quedan fuera del emblema redondo para no taparlo, y la última
+ * punta, por encima de «Casa Tomás».
  */
 const COSTADO_IZQ = [
-  { x: 100, y: 66 },
-  { x: 132, y: 62 },
-  { x: 52, y: 126 },
-  { x: 104, y: 121 },
-  { x: 12, y: 165 },
+  { x: 118, y: 36 },
+  { x: 153, y: 30 },
+  { x: 80, y: 82 },
+  { x: 133, y: 75 },
+  { x: 46, y: 126 },
+  { x: 138, y: 118 },
+  { x: 12, y: 162 },
 ];
-const BASE_Y = 165;
 
-/** El cable entero: un abeto cerrado que empieza y acaba en la punta. */
-const trazarCable = (): string => {
-  const der = COSTADO_IZQ.map((p) => ({ x: ANCHO - p.x, y: p.y })).reverse();
+type Punto = { x: number; y: number };
+
+/**
+ * Un costado como curvas de SVG: cada rama baja combada, como una rama de
+ * abeto que cae, y remata con la punta un poco hacia arriba; el entrante
+ * vuelve hacia el tronco con una curva corta.
+ */
+const trazarCostado = (puntos: Punto[]): string => {
   let d = `M${PUNTA.x} ${PUNTA.y}`;
-  for (const p of COSTADO_IZQ) d += ` L${p.x} ${p.y}`;
-  // Base: cuelga apenas en el centro, entre el emblema y las letras.
-  d += ` Q${CX} ${BASE_Y + 2} ${der[0].x} ${der[0].y}`;
-  for (const p of der.slice(1)) d += ` L${p.x} ${p.y}`;
-  d += ` L${PUNTA.x} ${PUNTA.y}`;
+  let desde: Punto = PUNTA;
+  puntos.forEach((hasta, i) => {
+    if (i % 2 === 0) {
+      const c1 = { x: desde.x + 0.35 * (hasta.x - desde.x), y: desde.y + 0.35 * (hasta.y - desde.y) + 10 };
+      const c2 = { x: hasta.x + 0.22 * (desde.x - hasta.x), y: hasta.y + 11 };
+      d += ` C${c1.x.toFixed(1)} ${c1.y.toFixed(1)} ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} ${hasta.x} ${hasta.y}`;
+    } else {
+      d += ` Q${(desde.x + hasta.x) / 2} ${Math.max(desde.y, hasta.y) + 6} ${hasta.x} ${hasta.y}`;
+    }
+    desde = hasta;
+  });
   return d;
 };
+
+/** El cable: los dos costados bajan desde la estrella; abajo queda abierto. */
+const trazarCable = (): string =>
+  `${trazarCostado(COSTADO_IZQ)} ${trazarCostado(COSTADO_IZQ.map((p) => ({ x: ANCHO - p.x, y: p.y })))}`;
 
 const CABLE = trazarCable();
 
@@ -121,7 +138,7 @@ const LucesLogo = () => {
     const cable = cableRef.current;
     if (!cable || !caja || bombillas.length) return;
     const largo = cable.getTotalLength();
-    const n = 44;
+    const n = 46;
     const lista: Bombilla[] = [];
     for (let i = 0; i < n; i++) {
       const p = cable.getPointAtLength(((i + 0.5) / n) * largo);
