@@ -25,14 +25,18 @@ const CX = 224;
 const CY = 88;
 const R_EMBLEMA = 74;
 
-const COLORES = ["#ff3b4e", "#ffc93c", "#3ddc6a", "#4cb2ff", "#ff8bd0", "#fff2c4"];
+/** Lucecitas cálidas, blanco cálido y dorado: navideño y a juego con la web. */
+const COLORES = ["#ffe39a", "#ffc24d"];
 
 /** Punta del árbol (donde va la estrella), un poco por encima del emblema. */
 const PUNTA = { x: CX, y: -20 };
 /** Altura de la última punta de rama: el árbol crece desde aquí hacia arriba. */
 const PIE = 162;
-/** Lo más que se agranda el árbol en pantallas estrechas (ver `tamanoArbol`). */
-const TAMANO_MAXIMO = 1.4;
+/**
+ * Lo más que se agranda el árbol en pantallas estrechas (ver `tamanoArbol`).
+ * En 1: en móvil escala igual que el logo, con la misma forma que en escritorio.
+ */
+const TAMANO_MAXIMO = 1;
 
 /** Escala un punto del árbol desde el centro de su pie. */
 const agrandar = (p: Punto, f: number): Punto => ({ x: CX + (p.x - CX) * f, y: PIE + (p.y - PIE) * f });
@@ -123,7 +127,7 @@ const ESTRELLA = (() => {
 /** Tamaño de bombillas y estrella según el ancho del logo en pantalla. */
 const escalaBombillas = (ancho: number) => 1.1 * Math.min(1.5, Math.pow(ANCHO / Math.max(ancho, 1), 0.4));
 
-type Bombilla = { x: number; y: number; color: string; giro: number; retraso: number };
+type Bombilla = { x: number; y: number; color: string; retraso: number };
 
 type Caja = { left: number; top: number; width: number; height: number; tamano: number };
 
@@ -184,37 +188,27 @@ const LucesLogo = () => {
   const tamano = caja?.tamano ?? 1;
   const punta = agrandar(PUNTA, tamano);
 
-  // Reparte las bombillas por el cable sin que se toquen entre sí ni con la
-  // estrella ni con el emblema. Bajo la estrella van más juntas (pero sin
-  // pisarse), para que la punta del árbol brille más.
+  // Reparte las lucecitas por el cable con espaciado uniforme (un poco más
+  // juntas bajo la estrella), sin tocarse entre sí, ni la estrella ni el emblema.
   useLayoutEffect(() => {
     const cable = cableRef.current;
     if (!cable || !caja || escalaHecha.current === escala * 100 + tamano) return;
     escalaHecha.current = escala * 100 + tamano;
     const largo = cable.getTotalLength();
     const lista: Bombilla[] = [];
-    // Centro del cristal de una bombilla colgada en (x, y), en píxeles del logo.
-    const centro = (x: number, y: number) => ({ x, y: y + 8.5 * escala });
-    const colocadas: { x: number; y: number }[] = [];
-    for (let l = 0; l <= largo; l += 1.5) {
+    for (let l = 0; l <= largo; l += 1) {
       const p = cable.getPointAtLength(l);
-      const c = centro(p.x, p.y);
-      const deLaPunta = Math.hypot(c.x - punta.x, c.y - punta.y);
-      // La estrella mide ~15 de radio y el cristal ~6: que no se toquen.
-      if (deLaPunta < 22 * escala) continue;
-      // Ninguna bombilla encima del emblema.
-      if (Math.hypot(c.x - CX, c.y - CY) < R_EMBLEMA + 7 * escala) continue;
-      // Separación mínima: 12 (justo sin tocarse) bajo la estrella, 17 en el resto.
-      const separacion = (deLaPunta < 75 ? 12 : 17) * escala;
-      if (colocadas.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < separacion)) continue;
-      colocadas.push(c);
+      const deLaPunta = Math.hypot(p.x - punta.x, p.y - punta.y);
+      if (deLaPunta < 24 * escala) continue;
+      if (Math.hypot(p.x - CX, p.y - CY) < R_EMBLEMA + 8 * escala) continue;
+      const separacion = (deLaPunta < 70 ? 24 : 34) * escala;
+      if (lista.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < separacion)) continue;
       const i = lista.length;
       lista.push({
         x: p.x,
         y: p.y,
         color: COLORES[i % COLORES.length],
-        giro: ((i * 37) % 13) - 6, // entre -6° y 6°, sin azar: igual en cada carga
-        retraso: (i * 0.53) % 2.4,
+        retraso: (i * 0.77) % 3.2, // desfasadas, sin azar: igual en cada carga
       });
     }
     setBombillas(lista);
@@ -233,7 +227,7 @@ const LucesLogo = () => {
     >
       <defs>
         <filter id="navidad-luz-halo" x="-100%" y="-100%" width="300%" height="300%">
-          <feGaussianBlur stdDeviation="3.2" />
+          <feGaussianBlur stdDeviation="2.6" />
         </filter>
         <radialGradient id="navidad-estrella-oro" cx="40%" cy="35%" r="70%">
           <stop offset="0" stopColor="#fff1b8" />
@@ -241,15 +235,14 @@ const LucesLogo = () => {
           <stop offset="1" stopColor="#b88a2e" />
         </radialGradient>
       </defs>
-      <path ref={cableRef} d={trazarCable(tamano)} fill="none" stroke="#1d3b29" strokeWidth={1.7 * escala} strokeLinecap="round" strokeLinejoin="round" />
+      <path ref={cableRef} d={trazarCable(tamano)} fill="none" stroke="#a8853a" strokeOpacity="0.9" strokeWidth={0.9 * escala} strokeLinecap="round" strokeLinejoin="round" />
       {bombillas.map((b, i) => (
-        <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.giro}) scale(${escala})`}>
+        <g key={i} transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) scale(${escala})`}>
           <g className="navidad-luz" style={{ animationDelay: `${b.retraso}s` }}>
-            <circle cy="8.5" r="7" fill={b.color} opacity="0.55" filter="url(#navidad-luz-halo)" />
-            <path d="M0 3.2 C3.4 3.2 4.2 7 4 9.4 C3.8 12 2 13.6 0 13.6 C-2 13.6 -3.8 12 -4 9.4 C-4.2 7 -3.4 3.2 0 3.2 Z" fill={b.color} />
-            <ellipse cx="-1.4" cy="7.4" rx="1" ry="1.9" fill="#fff" opacity="0.7" />
+            <circle r="7" fill="#ffb93a" opacity="0.75" filter="url(#navidad-luz-halo)" />
+            <circle r="2.9" fill={b.color} stroke="#c9952e" strokeWidth="0.5" />
+            <circle r="1.1" fill="#fff" opacity="0.9" />
           </g>
-          <rect x="-2.1" y="-0.4" width="4.2" height="4.2" rx="0.9" fill="#2b4a36" />
         </g>
       ))}
       <g transform={`translate(${punta.x} ${punta.y}) scale(${escala})`}>

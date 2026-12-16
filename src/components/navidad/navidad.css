@@ -173,7 +173,7 @@ html.navidad [data-adorno="pizarra"]::after {
 }
 @media (prefers-reduced-motion: no-preference) {
   .navidad-luz {
-    animation: navidad-parpadeo 2.4s ease-in-out infinite;
+    animation: navidad-parpadeo 3.2s ease-in-out infinite;
   }
   /* La estrella de la punta del árbol centellea, más despacio que las luces. */
   .navidad-estrella-brillo {
@@ -191,7 +191,7 @@ html.navidad [data-adorno="pizarra"]::after {
 }
 @keyframes navidad-parpadeo {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  50% { opacity: 0.55; }
 }
 @media print {
   .navidad-luces { display: none !important; }
