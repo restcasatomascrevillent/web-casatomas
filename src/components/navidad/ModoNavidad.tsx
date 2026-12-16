@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 import { useTranslations } from "@/i18n/LanguageProvider";
-import { fondoClaro, huecoQueFalta } from "@/lib/navidad";
+import { CAIDA_BOLA, fondoClaro, huecoQueFalta } from "@/lib/navidad";
 import { SVG_BOLA_DORADA, SVG_BOLA_PIZARRA } from "./adornos";
 import GalletaJengibre from "./GalletaJengibre";
 import LucesLogo from "./LucesLogo";
@@ -80,6 +80,19 @@ const hacerSitioBola = (el: HTMLElement, caja: DOMRect): boolean => {
   return true;
 };
 
+/**
+ * ¿Va el botón en una barra fija (p. ej. «Llamar · Reservar mesa» al pie de la
+ * pantalla en móvil) y la bola se saldría por abajo? Entonces, sin bola.
+ */
+const bolaFueraDePantalla = (el: HTMLElement, caja: DOMRect): boolean => {
+  if (caja.bottom + CAIDA_BOLA <= window.innerHeight) return false;
+  for (let p: HTMLElement | null = el; p && p !== document.body; p = p.parentElement) {
+    const pos = getComputedStyle(p).position;
+    if (pos === "fixed" || pos === "sticky") return true;
+  }
+  return false;
+};
+
 const quitarHuecos = () => {
   document.querySelectorAll<HTMLElement>("[data-navidad-hueco]").forEach((el) => {
     el.style.paddingBottom = el.dataset.navidadHueco ?? "";
@@ -111,6 +124,7 @@ const repartirAdornos = () => {
       return o.top >= caja.bottom - 1 && o.top < caja.bottom + 38 && o.left < xBola + 14 && o.right > xBola - 14;
     });
     if (tapa) continue;
+    if (bolaFueraDePantalla(el, caja)) continue;
     if (!hacerSitioBola(el, caja)) continue;
     el.dataset.adorno = fondoClaro(estilo.backgroundColor) ? "dorada" : "pizarra";
     indice++;
