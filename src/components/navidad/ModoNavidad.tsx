@@ -61,6 +61,32 @@ const cajaQueRecorta = (el: HTMLElement): HTMLElement | null => {
 };
 
 /**
+ * La tarjeta y las que van a su lado en la misma fila de la rejilla. Cada
+ * tarjeta puede ir dentro de un envoltorio de un solo hijo (p. ej. el de la
+ * animación de entrada), así que se sube hasta el hijo directo de la rejilla y
+ * en cada hermano se baja el mismo número de niveles.
+ */
+const tarjetasDeLaFila = (tarjeta: HTMLElement): HTMLElement[] => {
+  let celda = tarjeta;
+  let niveles = 0;
+  while (celda.parentElement && celda.parentElement.childElementCount === 1 && celda.parentElement !== document.body) {
+    celda = celda.parentElement;
+    niveles++;
+  }
+  const rejilla = celda.parentElement;
+  if (!rejilla) return [tarjeta];
+  const arriba = celda.getBoundingClientRect().top;
+  const fila: HTMLElement[] = [];
+  for (const hermano of Array.from(rejilla.children)) {
+    if (Math.abs(hermano.getBoundingClientRect().top - arriba) >= 1) continue;
+    let t: Element | null = hermano;
+    for (let i = 0; i < niveles && t; i++) t = t.firstElementChild;
+    if (t instanceof HTMLElement) fila.push(t);
+  }
+  return fila.includes(tarjeta) ? fila : [tarjeta];
+};
+
+/**
  * Para que la bola no salga cortada (p. ej. el botón «Ver menú de hoy» al pie
  * de su tarjeta en móvil): si la tarjeta recorta y no hay sitio debajo del
  * botón, le añade ese poco de relleno abajo mientras dure la Navidad. Si falta
@@ -73,9 +99,13 @@ const hacerSitioBola = (el: HTMLElement, caja: DOMRect): boolean => {
   const falta = huecoQueFalta(recorta.getBoundingClientRect().bottom - borde - caja.bottom);
   if (falta === null) return false;
   if (falta > 0) {
-    if (recorta.dataset.navidadHueco === undefined) recorta.dataset.navidadHueco = recorta.style.paddingBottom;
-    const actual = parseFloat(getComputedStyle(recorta).paddingBottom) || 0;
-    recorta.style.paddingBottom = `${actual + falta}px`;
+    // Las tarjetas de la misma fila crecen lo mismo, para que sus botones sigan
+    // acabando a la misma altura (si solo crece una, su botón se desalinea).
+    for (const t of tarjetasDeLaFila(recorta)) {
+      if (t.dataset.navidadHueco === undefined) t.dataset.navidadHueco = t.style.paddingBottom;
+      const actual = parseFloat(getComputedStyle(t).paddingBottom) || 0;
+      t.style.paddingBottom = `${actual + falta}px`;
+    }
   }
   return true;
 };
