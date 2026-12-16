@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.20.2] - 2026-12-16
+
+Objetivo: Botones de Novedades alineados con las bolas de Navidad
+
+### Cambiado
+- Navidad: botones de Novedades alineados con las bolas ([#129](https://github.com/restcasatomascrevillent/web-casatomas/pull/129))
+
 ## [1.20.1] - 2026-12-16
 
 Objetivo: Que las luces navideñas del logo salgan antes en el móvil
