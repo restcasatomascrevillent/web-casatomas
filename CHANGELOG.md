@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.20.1] - 2026-12-16
+
+Objetivo: Que las luces navideñas del logo salgan antes en el móvil
+
+### Cambiado
+- Navidad: las luces del logo aparecen antes y simétricas ([#127](https://github.com/restcasatomascrevillent/web-casatomas/pull/127))
+
 ## [1.20.0] - 2026-12-16
 
 Objetivo: Release conjunta: vinos con fondo crema, platos sin cortes y estilo navideño
