@@ -1,4 +1,5 @@
-import { tipoDesdeCategoria, tipoVino } from "@/lib/tipos-vino";
+import { normalizarBusqueda, terminosDeBusqueda, textoBuscable } from "@/lib/busqueda-carta";
+import { categoriaCorta, tipoDesdeCategoria, tipoVino } from "@/lib/tipos-vino";
 import type { Language } from "@/i18n/types";
 
 /**
@@ -12,6 +13,9 @@ export interface VinoFiltrable {
   categoria?: string;
   nombre_en?: string;
   nombre_fr?: string;
+  denominacion_origen?: string | null;
+  ubicacion_region?: string | null;
+  ubicacion_pais?: string | null;
 }
 
 export interface FiltroVinos {
@@ -37,8 +41,26 @@ export function cumpleCategoria(vino: Pick<VinoFiltrable, "categoria">, categori
   return categoria === "Todos" || vino.categoria === categoria;
 }
 
+/**
+ * Buscador de la carta de vinos (19/12/2026, dueño: buscar por denominación de origen como en el
+ * panel). Sin mayúsculas, tildes ni puntos («rias baixas» encuentra «D.O. Rías Baixas», «do rueda»
+ * «D.O. Rueda»); con varias palabras tienen que estar todas.
+ *  - El nombre que ve el visitante, en cualquier parte («riscal» encuentra «Marqués de Riscal»).
+ *  - El origen (D.O., denominación de la carta, región y país), al principio de palabra: «rio»
+ *    encuentra «Rioja», pero «ero» no encuentra «Ribera del Duero».
+ */
 export function cumpleBusqueda(vino: VinoFiltrable, busqueda: string, language: Language): boolean {
-  return !busqueda || nombreVinoVisible(vino, language).toLowerCase().includes(busqueda.toLowerCase());
+  const terminos = terminosDeBusqueda(busqueda);
+  if (terminos.length === 0) return true;
+  const nombre = normalizarBusqueda(nombreVinoVisible(vino, language));
+  const origen = textoBuscable([
+    vino.denominacion_origen,
+    vino.categoria ? categoriaCorta(vino.categoria, language) : undefined,
+    vino.categoria,
+    vino.ubicacion_region,
+    vino.ubicacion_pais,
+  ]);
+  return terminos.every(termino => nombre.includes(termino) || origen.includes(` ${termino}`));
 }
 
 /** `false` en el estado inicial (Todos y buscador vacío): nada filtrado. */
