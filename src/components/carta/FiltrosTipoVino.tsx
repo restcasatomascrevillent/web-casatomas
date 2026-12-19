@@ -9,7 +9,8 @@ interface OpcionFiltro {
   valor: string;
   etiqueta: string;
   nombreAccesible?: string;
-  cantidad: number;
+  /** Contador de la píldora; sin él (p. ej. «Por tipo / Por bodega») no se pinta. */
+  cantidad?: number;
 }
 
 interface BarraProps {
@@ -74,7 +75,7 @@ export function BarraFiltrosVino({ opciones, seleccionado, onChange, etiqueta }:
               variant="ghost"
               // Empieza por el texto visible («Tintos 207»): quien dicta «pulsar Tintos 207» lo encuentra
               // (WCAG 2.5.3). El nombre largo, si lo hay, va detrás.
-              aria-label={`${opcion.etiqueta} ${opcion.cantidad}${opcion.nombreAccesible && opcion.nombreAccesible !== opcion.etiqueta ? `, ${opcion.nombreAccesible}` : ''}`}
+              aria-label={`${opcion.etiqueta}${opcion.cantidad === undefined ? '' : ` ${opcion.cantidad}`}${opcion.nombreAccesible && opcion.nombreAccesible !== opcion.etiqueta ? `, ${opcion.nombreAccesible}` : ''}`}
               title={opcion.nombreAccesible ?? opcion.etiqueta}
               aria-pressed={activo}
               onClick={() => onChange(opcion.valor)}
@@ -85,8 +86,8 @@ export function BarraFiltrosVino({ opciones, seleccionado, onChange, etiqueta }:
             >
               <span className={cn('min-w-0', activo && 'font-semibold')}>{opcion.etiqueta}</span>
               {/* Un espacio entre etiqueta y contador: el texto visible es «Tintos 108» (axe lo compara sin espacios con el nombre accesible). En un contenedor flex no se pinta. */}
-              {' '}
-              <span aria-hidden="true" className={cn('shrink-0 rounded-md bg-foreground/5 px-1.5 py-0.5 text-xs leading-none tabular-nums', activo ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{opcion.cantidad}</span>
+              {opcion.cantidad !== undefined && ' '}
+              {opcion.cantidad !== undefined && <span aria-hidden="true" className={cn('shrink-0 rounded-md bg-foreground/5 px-1.5 py-0.5 text-xs leading-none tabular-nums', activo ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{opcion.cantidad}</span>}
             </Button>
           );
         })}
