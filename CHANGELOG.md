@@ -2,6 +2,16 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.21.0] - 2026-12-19
+
+Objetivo: Filtro de correos de la demo (en producción no filtra nada) y carta de vinos con búsqueda por D.O. y vista por bodega
+
+### Añadido
+- Carta-vinos: buscador por D.O. y vista por bodega en la web ([#132](https://github.com/restcasatomascrevillent/web-casatomas/pull/132))
+
+### Cambiado
+- Correos: en la demo solo salen correos a las direcciones de prueba ([#131](https://github.com/restcasatomascrevillent/web-casatomas/pull/131))
+
 ## [1.20.2] - 2026-12-16
 
 Objetivo: Botones de Novedades alineados con las bolas de Navidad
