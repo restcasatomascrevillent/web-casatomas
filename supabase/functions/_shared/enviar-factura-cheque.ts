@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { envioPermitido, MOTIVO_DEMO } from "./correos-demo.ts";
 import { generarPdfFactura, type FacturaCheque } from "./factura-cheque-pdf.ts";
 
 export async function enviarFacturaCheque(db: SupabaseClient, chequeId: string): Promise<void> {
@@ -8,6 +9,8 @@ export async function enviarFacturaCheque(db: SupabaseClient, chequeId: string):
   const factura = data as FacturaCheque;
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) throw new Error("Falta RESEND_API_KEY para enviar la factura");
+  // Demo (19/12/2026): solo a CORREOS_DEMO_PERMITIDOS.
+  if (!envioPermitido([factura.cliente.email])) throw new Error(MOTIVO_DEMO);
   const content = await generarPdfFactura(factura);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

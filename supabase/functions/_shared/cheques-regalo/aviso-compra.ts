@@ -1,4 +1,5 @@
 import { CASA_TOMAS } from "../casa-tomas.ts";
+import { envioPermitido } from "../correos-demo.ts";
 import { fechaCaducidad } from "./caducidad.ts";
 import { detalleErrorResend } from "./resend-error.ts";
 
@@ -129,6 +130,11 @@ export async function enviarAvisoCompra(
   }
   try {
     const aviso = construirAvisoCompra(compra, opciones);
+    // Demo (19/12/2026): solo a CORREOS_DEMO_PERMITIDOS.
+    if (!envioPermitido([aviso.para])) {
+      console.warn("[cheques-regalo] demo: aviso de compra no enviado (destinatario no permitido)");
+      return false;
+    }
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": "aviso-compra-cheque-" + compra.id },
