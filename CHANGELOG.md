@@ -2,6 +2,16 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.22.0] - 2026-12-21
+
+Objetivo: Quitar las bolas navideñas mal colocadas y nuevo selector «Por tipo / Por bodega» en la carta de vinos
+
+### Añadido
+- Carta-vinos: selector «Por tipo / Por bodega» en píldora con iconos ([59bb332](https://github.com/restcasatomascrevillent/web-casatomas/commit/59bb332b51022c4b64a2c03ee160c39385930008))
+
+### Cambiado
+- Navidad: sin bolas en pestañas, campos y donde tapan algo ([f3ac56b](https://github.com/restcasatomascrevillent/web-casatomas/commit/f3ac56b24c0a6928aedb5807f525861681ec978c))
+
 ## [1.21.0] - 2026-12-19
 
 Objetivo: Filtro de correos de la demo (en producción no filtra nada) y carta de vinos con búsqueda por D.O. y vista por bodega
