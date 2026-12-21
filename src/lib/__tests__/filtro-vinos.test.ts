@@ -70,3 +70,35 @@ describe("nombreVinoVisible y cumpleCategoria", () => {
     expect(VINOS.every(vino => cumpleCategoria(vino, "tipo:todos"))).toBe(true);
   });
 });
+
+describe("buscador por origen (19/12/2026)", () => {
+  const CON_ORIGEN = [
+    { nombre: "Pazo Señorans", categoria: "VINOS BLANCOS — ALBARIÑO (Rías Baixas)", denominacion_origen: "D.O. Rías Baixas", ubicacion_region: "Galicia", ubicacion_pais: "España" },
+    { nombre: "Pago de Carraovejas 2022", categoria: "VINOS TINTOS — RIBERA DEL DUERO", denominacion_origen: "D.O. Ribera del Duero", ubicacion_region: "Castilla y León", ubicacion_pais: "España" },
+    { nombre: "Marqués de Riscal Reserva", categoria: "VINOS TINTOS — RIOJA", denominacion_origen: "D.O.Ca. Rioja", ubicacion_region: "La Rioja", ubicacion_pais: "España" },
+    { nombre: "Chablis Premier Cru", categoria: "VINOS BLANCOS — OTRAS DENOMINACIONES", denominacion_origen: "AOC Chablis", ubicacion_region: "Borgoña", ubicacion_pais: "Francia" },
+  ] as Parameters<typeof filtrarVinos>[0];
+
+  it("encuentra por D.O. sin tildes ni puntos", () => {
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "rias baixas")))).toEqual(["Pazo Señorans"]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "do ribera")))).toEqual(["Pago de Carraovejas 2022"]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "ribera")))).toEqual(["Pago de Carraovejas 2022"]);
+  });
+
+  it("encuentra por región y país", () => {
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "francia")))).toEqual(["Chablis Premier Cru"]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "castilla leon")))).toEqual(["Pago de Carraovejas 2022"]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "espana galicia")))).toEqual(["Pazo Señorans"]);
+  });
+
+  it("el origen se busca al principio de palabra; el nombre, en cualquier parte", () => {
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "uero")))).toEqual([]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "riscal")))).toEqual(["Marqués de Riscal Reserva"]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("Todos", "senorans")))).toEqual(["Pazo Señorans"]);
+  });
+
+  it("combina el filtro de tipo con la D.O.", () => {
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("tipo:blanco", "rioja")))).toEqual([]);
+    expect(nombres(filtrarVinos(CON_ORIGEN, filtro("tipo:tinto", "rioja")))).toEqual(["Marqués de Riscal Reserva"]);
+  });
+});

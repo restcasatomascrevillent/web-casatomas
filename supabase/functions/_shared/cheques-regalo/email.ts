@@ -1,3 +1,4 @@
+import { envioPermitido, MOTIVO_DEMO } from "../correos-demo.ts";
 import { fechaCaducidad } from "./caducidad.ts";
 import { generarPdfCheque } from "./pdf.ts";
 import { LOGO_CASA_TOMAS_PNG_BASE64 } from "./logo-base64.ts";
@@ -86,6 +87,11 @@ export async function enviarEmailChequeConDetalle(
   if (!key) {
     console.error(`[cheques-regalo] email del cheque ${cheque.id} no enviado: falta RESEND_API_KEY`);
     return { ok: false, motivo: "sin_resend", detalle: "falta RESEND_API_KEY" };
+  }
+  // Demo (19/12/2026): solo a CORREOS_DEMO_PERMITIDOS.
+  if (!envioPermitido([cheque.comprador_email])) {
+    console.warn(`[cheques-regalo] demo: email del cheque ${cheque.id} no enviado (destinatario no permitido)`);
+    return { ok: false, motivo: "sin_resend", detalle: MOTIVO_DEMO };
   }
   if (!cheque.caduca_el) {
     console.error(`[cheques-regalo] email del cheque ${cheque.id} no enviado: el cheque no tiene caduca_el`);

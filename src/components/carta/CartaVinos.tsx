@@ -57,6 +57,19 @@ import {
   tieneInformacionAlergenos,
 } from "@/lib/alergenos";
 import { importarConRecarga } from "@/lib/recarga-por-version";
+import { agruparPorFamilia, familiasDeVinos } from "@/lib/familias-vino";
+
+/**
+ * «Por tipo / Por bodega» (19/12/2026, dueño: como en el panel). Por bodega, los vinos de la
+ * misma bodega o grupo van juntos bajo su nombre («Pago de Carraovejas» con Ossian y Meín, «Vega
+ * Sicilia» con Alión y Macán…) y al final el resto. Las familias salen de `familias-vino.ts`.
+ */
+type AgrupacionVinos = "tipo" | "bodega";
+const TEXTOS_AGRUPACION = {
+  es: { grupo: "Ver los vinos agrupados", tipo: "Por tipo", bodega: "Por bodega", resto: "Resto de vinos", vinos: (n: number) => `${n} ${n === 1 ? "vino" : "vinos"}` },
+  en: { grupo: "Group the wines", tipo: "By type", bodega: "By winery", resto: "Other wines", vinos: (n: number) => `${n} ${n === 1 ? "wine" : "wines"}` },
+  fr: { grupo: "Regrouper les vins", tipo: "Par type", bodega: "Par domaine", resto: "Autres vins", vinos: (n: number) => `${n} ${n === 1 ? "vin" : "vins"}` },
+};
 
 interface CartaVinosProps {
   showAddButton?: boolean;
@@ -186,6 +199,7 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
   }, []);
   // La semilla SSG siembra "Todos" (ver `Vinos.tsx`): abrir en la misma categoría.
   const [selectedCategory, setSelectedCategory] = useState<string>("Todos");
+  const [agrupacion, setAgrupacion] = useState<AgrupacionVinos>("tipo");
   const [vinosByCategory, setVinosByCategory] = useState<Record<string, Vino[]>>(
     () => {
       const semilla = initialVinos ?? {};
@@ -417,6 +431,26 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
   }, [debouncedSearchTerm, language, selectedCategory, vinosByCategory]);
   useBusquedaRegistrada(debouncedSearchTerm, filteredItems.length, "vinos");
 
+  // Familias sobre el catálogo entero: una bodega no cambia según el filtro o la página cargada.
+  const familias = useMemo(
+    () => familiasDeVinos(mapVinos.filter((vino): vino is Vino & { id: string } => Boolean(vino.id))),
+    [mapVinos],
+  );
+  type EntradaGrid = { cabecera: string; clave: string; cantidad: number } | { vino: (typeof filteredItems)[number] };
+  const entradasGrid = useMemo<EntradaGrid[]>(() => {
+    if (agrupacion !== "bodega") return filteredItems.map(vino => ({ vino }));
+    // Se agrupa una envoltura (id + nombre visible, que ordena «Resto de vinos»): el vino no se toca.
+    const envueltos = filteredItems.map(vino => ({ id: vino.id ?? "", nombre: vino.displayNombre, vino }));
+    return agruparPorFamilia(envueltos, { familias }).flatMap(grupo => [
+      {
+        cabecera: grupo.familia ?? TEXTOS_AGRUPACION[language].resto,
+        clave: `familia:${grupo.familia ?? ""}`,
+        cantidad: grupo.vinos.length,
+      },
+      ...grupo.vinos.map(({ vino }) => ({ vino })),
+    ]);
+  }, [agrupacion, filteredItems, familias, language]);
+
   const mapaVinos = useMemo(
     () => filtrarVinos(mapVinos, { categoria: selectedCategory, busqueda: debouncedSearchTerm, language }),
     [mapVinos, selectedCategory, debouncedSearchTerm, language],
@@ -566,7 +600,8 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
   // de la página 2 no «desaparezca». Si la petición falla no se reintenta en
   // bucle: queda «Mostrar más», como siempre.
   const busquedaIntentada = useRef(new Set<string>());
-  const completandoBusqueda = Boolean(debouncedSearchTerm.trim()) && Boolean(hasMoreByCategory[selectedCategory]);
+  // Por bodega pasa lo mismo: una familia tiene que salir entera, no solo lo de la primera página.
+  const completandoBusqueda = (Boolean(debouncedSearchTerm.trim()) || agrupacion === "bodega") && Boolean(hasMoreByCategory[selectedCategory]);
   useEffect(() => {
     if (!completandoBusqueda || currentLoading || busquedaIntentada.current.has(selectedCategory)) return;
     const categoria = selectedCategory;
@@ -684,6 +719,18 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
               ...denominaciones,
             ]}
           />}
+          <BarraFiltrosVino
+            etiqueta={TEXTOS_AGRUPACION[language].grupo}
+            seleccionado={agrupacion}
+            onChange={valor => {
+              registrarActividad("filtro", { accion: "agrupar", objetivo: valor, props: { carta: "vinos" } });
+              setAgrupacion(valor as AgrupacionVinos);
+            }}
+            opciones={[
+              { valor: "tipo", etiqueta: TEXTOS_AGRUPACION[language].tipo },
+              { valor: "bodega", etiqueta: TEXTOS_AGRUPACION[language].bodega },
+            ]}
+          />
         </div>}
       </div>
 
@@ -694,7 +741,22 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
         </div>
       ) : (
         <div ref={gridRef} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3 sm:gap-6">
-          {filteredItems.map((item) => {
+          {entradasGrid.map((entrada) => {
+            if ("cabecera" in entrada) {
+              return (
+                // h2, como el título de cada ficha (CardTitle): la cabecera no puede ir por debajo.
+                <h2
+                  key={entrada.clave}
+                  className="col-span-full mt-2 flex items-baseline gap-2 border-b border-border/60 pb-1 font-serif text-xl text-foreground first:mt-0"
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{entrada.cabecera}</span>
+                  <span className="shrink-0 font-sans text-xs font-normal text-muted-foreground">
+                    {TEXTOS_AGRUPACION[language].vinos(entrada.cantidad)}
+                  </span>
+                </h2>
+              );
+            }
+            const item = entrada.vino;
             const itemRecord = item as VinoRecord;
             const cardKey = getCardKey(itemRecord);
             const infoOpen = isInfoCardOpen(itemRecord);
