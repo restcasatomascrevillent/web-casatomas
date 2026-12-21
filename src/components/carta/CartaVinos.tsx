@@ -4,11 +4,11 @@ import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } fro
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import FiltrosTipoVino, { BarraFiltrosVino } from "./FiltrosTipoVino";
+import FiltrosTipoVino, { BarraFiltrosVino, SelectorAgrupacionVinos } from "./FiltrosTipoVino";
 import { origenComprobable } from "@/lib/origenes-vino";
 import { categoriaCorta, etiquetaTipoVino, tipoDesdeCategoria, tipoVino } from "@/lib/tipos-vino";
 import { filtrarVinos, hayFiltroVinos, nombreVinoVisible } from "@/lib/filtro-vinos";
-import { Search, AlertCircle, Plus, MapPin, Eye, EyeOff, Info, Wine, Award } from "lucide-react";
+import { Search, AlertCircle, Plus, MapPin, Eye, EyeOff, Info, Wine, Award, Warehouse } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -719,7 +719,7 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
               ...denominaciones,
             ]}
           />}
-          <BarraFiltrosVino
+          <SelectorAgrupacionVinos
             etiqueta={TEXTOS_AGRUPACION[language].grupo}
             seleccionado={agrupacion}
             onChange={valor => {
@@ -727,8 +727,8 @@ const CartaVinos = ({ showAddButton = false, showCompleteList = false, initialVi
               setAgrupacion(valor as AgrupacionVinos);
             }}
             opciones={[
-              { valor: "tipo", etiqueta: TEXTOS_AGRUPACION[language].tipo },
-              { valor: "bodega", etiqueta: TEXTOS_AGRUPACION[language].bodega },
+              { valor: "tipo", etiqueta: TEXTOS_AGRUPACION[language].tipo, icono: Wine },
+              { valor: "bodega", etiqueta: TEXTOS_AGRUPACION[language].bodega, icono: Warehouse },
             ]}
           />
         </div>}

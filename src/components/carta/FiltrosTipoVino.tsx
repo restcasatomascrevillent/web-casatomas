@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/i18n/LanguageProvider';
 import { etiquetaTipoVino, TIPOS_VINO, tipoVino, type TipoVino } from '@/lib/tipos-vino';
@@ -102,6 +102,46 @@ export function BarraFiltrosVino({ opciones, seleccionado, onChange, etiqueta }:
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>}
+    </div>
+  );
+}
+
+interface SelectorProps {
+  opciones: { valor: string; etiqueta: string; icono: LucideIcon }[];
+  seleccionado: string;
+  onChange: (valor: string) => void;
+  etiqueta: string;
+}
+
+/**
+ * Interruptor de dos posiciones («Por tipo / Por bodega»): una píldora con las
+ * dos mitades iguales y su icono; la elegida va en dorado. No filtra, cambia
+ * cómo se ordena la lista, así que no se parece a las barras de filtros.
+ */
+export function SelectorAgrupacionVinos({ opciones, seleccionado, onChange, etiqueta }: SelectorProps) {
+  return (
+    <div role="group" aria-label={etiqueta} className="mx-auto grid w-full max-w-xs auto-cols-fr grid-flow-col gap-1 rounded-full border border-border/60 bg-muted/30 p-1 sm:max-w-sm">
+      {opciones.map(({ valor, etiqueta: texto, icono: Icono }) => {
+        const activo = seleccionado === valor;
+        return (
+          <Button
+            key={valor}
+            type="button"
+            variant="ghost"
+            aria-pressed={activo}
+            onClick={() => onChange(valor)}
+            className={cn(
+              'h-11 min-w-0 justify-center gap-2 rounded-full px-4 py-0 font-sans text-sm font-medium tracking-normal transition-colors',
+              activo
+                ? 'bg-accent text-accent-foreground shadow-sm hover:bg-accent-hover hover:text-accent-foreground'
+                : 'text-muted-foreground hover:bg-background/70 hover:text-foreground',
+            )}
+          >
+            <Icono aria-hidden="true" className={cn('h-4 w-4', !activo && 'text-accent')} />
+            <span className="truncate">{texto}</span>
+          </Button>
+        );
+      })}
     </div>
   );
 }

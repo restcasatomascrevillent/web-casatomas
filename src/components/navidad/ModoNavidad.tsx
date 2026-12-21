@@ -123,6 +123,80 @@ const bolaFueraDePantalla = (el: HTMLElement, caja: DOMRect): boolean => {
   return false;
 };
 
+/**
+ * Botones que no son «de acción» sino de elegir algo: pestañas y filtros
+ * (`aria-pressed`, `role="tab"`…), desplegables y selectores de fecha, y las filas de tres o más botones iguales (p. ej. los
+ * importes sugeridos del cheque regalo). Ahí la bola estorba: van sin ella.
+ * Tampoco la llevan los botones desactivados.
+ */
+const esSelector = (el: HTMLElement): boolean => {
+  if (el.matches(":disabled, [aria-disabled='true']")) return true;
+  if (el.matches("[aria-pressed], [aria-selected], [aria-checked], [role='combobox'], [role='tab'], [role='radio'], [role='switch']")) return true;
+  // Desplegables (menús, listas) y, dentro de un formulario, cualquier botón que
+  // abra algo: es un campo (el de la fecha de la reserva). Fuera de un
+  // formulario, un botón que abre un diálogo («Ver cartel») sí es de acción.
+  const abre = el.getAttribute("aria-haspopup");
+  if (abre && (abre !== "dialog" || el.closest("form"))) return true;
+  if (el.closest("[role='tablist'], [role='radiogroup'], [role='toolbar'], [role='group'], [role='listbox']")) return true;
+  const hermanos = el.parentElement ? Array.from(el.parentElement.children).filter((h) => h.matches("[data-boton]")) : [];
+  return hermanos.length >= 3;
+};
+
+/**
+ * ¿Va el botón dentro de una barra que se desliza de lado (p. ej. los tipos
+ * de vino en móvil)? La bola quedaría recortada, y hacerle sitio deja la barra
+ * el doble de alta: sin bola.
+ */
+const enBarraDeslizante = (el: HTMLElement): boolean => {
+  const recorta = cajaQueRecorta(el);
+  if (!recorta) return false;
+  const e = getComputedStyle(recorta);
+  return e.overflowX === "auto" || e.overflowX === "scroll";
+};
+
+/** ¿Hay algo que se vea (texto, imagen, campo, botón, una raya) de `nodo` dentro de `zona`? */
+const pintaEnZona = (nodo: Element, zona: DOMRect): boolean => {
+  const toca = (r: DOMRect | DOMRectReadOnly) =>
+    r.width > 0 && r.height > 0 && r.left < zona.right && r.right > zona.left && r.top < zona.bottom && r.bottom > zona.top;
+  if (!toca(nodo.getBoundingClientRect())) return false;
+  if (nodo.matches("img, picture, svg, video, canvas, iframe, input, select, textarea, button, a, hr, [role='separator'], [data-boton]")) return true;
+  // Una raya (el borde de arriba o de abajo de una caja) que cruza la bola.
+  const caja = nodo.getBoundingClientRect();
+  const estilo = getComputedStyle(nodo);
+  const raya = (ancho: string, y: number) => parseFloat(ancho) > 0 && y > zona.top && y < zona.bottom;
+  if (raya(estilo.borderTopWidth, caja.top) || raya(estilo.borderBottomWidth, caja.bottom)) return true;
+  const rango = document.createRange();
+  for (const hijo of Array.from(nodo.childNodes)) {
+    if (hijo instanceof Element) {
+      if (pintaEnZona(hijo, zona)) return true;
+    } else if (hijo.nodeType === Node.TEXT_NODE && hijo.textContent?.trim()) {
+      rango.selectNodeContents(hijo);
+      if (Array.from(rango.getClientRects()).some(toca)) return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * ¿Taparía la bola algo de lo que viene debajo del botón (un texto, un campo,
+ * otro botón, una raya de separación)? Mira lo que hay después del botón en la página, subiendo unos
+ * cuantos niveles; si la bola cae encima de algo, ese botón va sin bola.
+ */
+const bolaTapaAlgo = (el: HTMLElement, caja: DOMRect): boolean => {
+  // Donde cuelga la bola (ver `navidad.css`), con un par de px de margen.
+  const zona = new DOMRect(caja.right - 28 - 26 - 3, caja.bottom + 1, 26 + 6, CAIDA_BOLA);
+  let nodo: Element = el;
+  for (let nivel = 0; nivel < 8 && nodo.parentElement && nodo !== document.body; nivel++) {
+    for (let h = nodo.nextElementSibling; h; h = h.nextElementSibling) {
+      const pos = getComputedStyle(h).position;
+      if (pos === "fixed" || pos === "sticky") continue;
+      if (pintaEnZona(h, zona)) return true;
+    }
+    nodo = nodo.parentElement;
+  }
+  return false;
+};
+
 const quitarHuecos = () => {
   document.querySelectorAll<HTMLElement>("[data-navidad-hueco]").forEach((el) => {
     el.style.paddingBottom = el.dataset.navidadHueco ?? "";
@@ -145,6 +219,7 @@ const repartirAdornos = () => {
     const estilo = getComputedStyle(el);
     if (estilo.position !== "static" && estilo.position !== "relative") continue;
     if (getComputedStyle(el, "::after").content !== "none") continue;
+    if (esSelector(el) || enBarraDeslizante(el)) continue;
     // La bola cuelga ~36 px por debajo: si justo debajo hay otro botón (los
     // del hero apilados en móvil), se la queda ese y este va sin bola.
     const xBola = caja.right - 40;
@@ -155,6 +230,7 @@ const repartirAdornos = () => {
     });
     if (tapa) continue;
     if (bolaFueraDePantalla(el, caja)) continue;
+    if (bolaTapaAlgo(el, caja)) continue;
     if (!hacerSitioBola(el, caja)) continue;
     el.dataset.adorno = fondoClaro(estilo.backgroundColor) ? "dorada" : "pizarra";
     indice++;
