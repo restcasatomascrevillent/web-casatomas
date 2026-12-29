@@ -2,6 +2,13 @@
 
 Publicaciones en producción de web-casatomas. Cada entrada la escribe `scripts/release.mjs` al preparar la release y recoge solo los cambios incluidos en ella. La numeración 1.x empieza en 1.0.0; las versiones 0.N anteriores están en las Releases de GitHub.
 
+## [1.22.1] - 2026-12-29
+
+Objetivo: Cheques: la comisión real de Stripe se guarda siempre al cobrar
+
+### Cambiado
+- Cheques: reintentar la lectura de la comisión de Stripe al cobrar ([9544312](https://github.com/restcasatomascrevillent/web-casatomas/commit/9544312c68fa332743c0a9e36f6f4377aff1ff0d))
+
 ## [1.22.0] - 2026-12-21
 
 Objetivo: Quitar las bolas navideñas mal colocadas y nuevo selector «Por tipo / Por bodega» en la carta de vinos
