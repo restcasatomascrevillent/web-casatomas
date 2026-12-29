@@ -60,23 +60,38 @@ function obtenerStripe(): Stripe | null {
   return stripeClient ??= new Stripe(STRIPE_SECRET_KEY, { apiVersion: "2026-09-30.endive", httpClient: Stripe.createFetchHttpClient() });
 }
 
+/** Pausas entre intentos de leer la comisión: 4 lecturas en unos 6 s como mucho. */
+const ESPERAS_COMISION_MS = [1000, 2000, 3000];
+
 /**
  * Comisión real que cobró Stripe por este cobro, para el panel de métricas de
  * cheques regalo (pestaña "Stripe"). SIEMPRE "a mejor esfuerzo": si falla
  * (clave no configurada, fallo de red, cobro sin balance_transaction todavía)
  * se registra el error y se sigue sin más — el código del cheque YA está
  * guardado y el email no depende de esto (ni esto del email: se guarda aunque
- * el email haya fallado). Si queda sin guardar, el panel estima la comisión
- * con la tarifa estándar.
+ * el email haya fallado). Si queda sin guardar, el panel la recupera de Stripe al
+ * abrir Cheques › Stripe y, mientras tanto, la estima con la tarifa estándar.
  */
 async function guardarComisionStripe(chequeId: string, paymentIntentId: string | null): Promise<void> {
   const stripe = obtenerStripe();
   if (!stripe || !paymentIntentId) return;
   try {
-    const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
-    const charge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
-    const balance = charge && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
-    if (!balance || typeof balance.fee !== "number") return;
+    // Stripe a veces tarda unos segundos en tener la liquidación del cobro
+    // (`balance_transaction`) cuando avisa del pago: se espera un poco antes
+    // de rendirse. Antes se miraba una sola vez y varios cheques se quedaron
+    // sin comisión. Si aun así no llega, el panel la recupera al abrir
+    // Cheques › Stripe (función `stripe-estado-cuenta`).
+    let balance: Stripe.BalanceTransaction | null = null;
+    for (let intento = 0; intento < ESPERAS_COMISION_MS.length + 1 && !balance; intento++) {
+      if (intento > 0) await new Promise((resolver) => setTimeout(resolver, ESPERAS_COMISION_MS[intento - 1]));
+      const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
+      const charge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+      balance = charge && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
+    }
+    if (!balance || typeof balance.fee !== "number") {
+      console.warn("[stripe-webhook-cheques-regalo] Stripe aún no tiene la comisión del cobro:", paymentIntentId);
+      return;
+    }
     const { error } = await supabase.from("cheques_regalo").update({ stripe_fee_eur: balance.fee / 100 }).eq("id", chequeId);
     if (error) console.error("[stripe-webhook-cheques-regalo] no se pudo guardar stripe_fee_eur:", error);
   } catch (error) {
